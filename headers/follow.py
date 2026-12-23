@@ -20,7 +20,7 @@ FIXTURE = ROOT / "fixtures" / "chain-recent.hex"
 FIRST, TRUSTED = 3_707_751, 113
 OBSERVER = "https://raw.githubusercontent.com/ZattleLabs/Zattle-Client/refs/heads/observer-data/state.json"
 WANTED = 3      # nodes that have to answer before the run ends
-ATTEMPTS = 30   # nodes tried at most
+ATTEMPTS = 60   # nodes tried at most
 OVERLAP = 10    # known headers every node repeats, so that it confirms or contradicts them
 MOST = 40_000   # headers taken from one node
 

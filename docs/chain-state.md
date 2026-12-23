@@ -1,5 +1,5 @@
 # M3 · Header chain state
-A Rust host experiment in chain/. It reads headers from files, never from peers, and it is not a node. It has not been compiled or verified with Rattle.
+A Rust host experiment in chain/. The program reads headers from files and has no network code. docs/headers-live.md describes the separate job that asks public nodes. It is not a node. It has not been compiled or verified with Rattle.
 
 ## Checked for every header
 - Exact 1,487 byte layout, parsed by modules/header.rs
@@ -49,6 +49,6 @@ Fork tests use synthetic trees without proof of work, because mining competing h
 - Commitments, transactions, block bodies and every rule about them
 - Network upgrade checks and checkpoints
 - Testnet with its minimum difficulty rule, and Regtest
-- Peers, header formats after version 4
+- Serving or relaying to peers, header formats after version 4
 - Pruning: the index keeps every header in memory
 - Comparison with a running Zebra node
