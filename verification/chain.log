@@ -1,0 +1,29 @@
+rustc 1.89.0 (29483883e 2025-08-04)
+test any_flipped_byte_is_rejected ... ok
+test both_windows_are_linked_by_hash ... ok
+test compact_targets ... ok
+test equihash_is_really_checked ... ok
+test known_hashes ... ok
+test old_versions_are_rejected ... ok
+test work_is_the_expected_number_of_hashes ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test height_does_not_wrap ... ok
+test more_work_beats_more_blocks ... ok
+test random_trees_match_a_naive_model ... ok
+test reorg_lists_both_branches ... ok
+test unknown_duplicate_and_deep ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test a_cut_at_any_byte_of_the_last_append_recovers ... ok
+test a_garbled_last_record_is_dropped_but_older_damage_is_reported ... ok
+test refuses_bad_input_and_stays_usable ... ok
+test restart_keeps_the_tip ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+Import: 16 consecutive mainnet headers
+anchor 3707864 00000000005d39bf643b11a284740c6fcad963b1146f0d1dfa0d8cd7ab0d5ab2 (trusted, not validated further back)
+tip    3707879 000000000128de71ee8e7806274b9ae8caea158b78f7152cd47037b6e7c3ace0
+headers 16  work since anchor 0xd6cf4cb338d
+Torn write: last 700 bytes cut off
+anchor 3707864 00000000005d39bf643b11a284740c6fcad963b1146f0d1dfa0d8cd7ab0d5ab2 (trusted, not validated further back)
+tip    3707878 000000000010a8ae06fed0cddf1219dcb2f9bde96c318b6269043fec78c49d51
+headers 15  work since anchor 0xc946ad7102c
+recovered: dropped 795 bytes of an unfinished append

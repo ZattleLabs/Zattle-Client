@@ -1,0 +1,20 @@
+[package]
+name = "zattle-chain"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Experimental header chain state for Zattle research. Not a Zcash node."
+publish = false
+
+[dependencies]
+# Cryptography and big integers come from maintained crates. Zattle implements none.
+equihash = "=0.3.1"
+primitive-types = { version = "=0.14.0", default-features = false, features = ["std"] }
+sha2 = "=0.10.9"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.test]
+opt-level = 1

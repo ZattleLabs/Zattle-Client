@@ -9,3 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: ./scripts/check.sh
+  chain:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.89.0 --profile minimal --component clippy
+      - run: ./scripts/chain.sh
+  observer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s observer -v

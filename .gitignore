@@ -4,3 +4,4 @@ verification/native-output.txt
 __pycache__/
 /state.json
 /state.tmp
+chain/target/
