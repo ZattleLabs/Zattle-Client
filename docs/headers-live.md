@@ -14,7 +14,7 @@ headers/peer.py is the network part. It checks magic, checksum, length and count
 A node that sends an invalid header changes nothing. Its valid headers before the first bad one are kept, because they were checked like any other.
 
 ## What the summary says
-`headers` counts the best chain above the committed start. `nodes.agreed` counts nodes whose last header is part of our best chain. Many public nodes have no free slot and hang up at once, so `asked` is usually much larger than `answered`. `compared` holds the heights shared with the Blockchair sample and how many hashes differ. `reorgs` lists the last 20 changes of branch.
+`headers` counts the best chain above the committed start. `nodes.agreed` counts nodes whose last header is part of our best chain. Many public nodes hang up before saying anything, probably because they have no free slot. That is why `asked` is usually much larger than `answered`. `compared` holds the heights shared with the Blockchair sample and how many hashes differ. `reorgs` lists the last 20 changes of branch.
 
 GitHub Actions requests a run every ten minutes. GitHub starts such runs late or skips them, so real pauses are longer. `runs` lists the actual times. Missed blocks are fetched in the next run.
 
