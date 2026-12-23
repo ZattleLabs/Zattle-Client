@@ -4,7 +4,7 @@
 
 ## What we’re testing
 
-**M3 · Header chain state** — [Scope and open rules](docs/chain-state.md) · [Source](chain/src) · [Log](verification/chain.log). A Rust host experiment checks hash, target and Equihash of real mainnet headers, links them by parent hash, recomputes the required difficulty and time limits, follows forks and survives an interrupted write. A [scheduled job](docs/headers-live.md) asks public Zcash nodes for new headers and runs them through these checks. Blocks 1 to 100,000 were also [checked from genesis](docs/history.md). Transactions and network upgrades remain open. This is not a node.
+**M3 · Header chain state** — [Scope and open rules](docs/chain-state.md) · [Source](chain/src) · [Log](verification/chain.log). A Rust host experiment checks hash, target and Equihash of real mainnet headers, links them by parent hash, recomputes the required difficulty and time limits, follows forks and survives an interrupted write. A [scheduled job](docs/headers-live.md) asks public Zcash nodes for new headers and runs them through these checks. All headers before that, back to genesis, were [checked once](docs/history.md). Transactions and network upgrades remain open. This is not a node.
 
 **M2 · Public block observer** — [Sampling and recovery](docs/observer.md) · [Workflow runs](https://github.com/ZattleLabs/Zattle-Client/actions/workflows/observer.yml) · [Dashboard](https://zattle.vercel.app/network)
  

@@ -5,11 +5,8 @@ on:
     inputs:
       target:
         description: Height to reach
-        default: '100000'
+        default: '3707863'
         required: true
-  push:
-    branches: [m3-genesis]
-    paths: ['headers/history.py', 'chain/src/**', '.github/workflows/history.yml']
 permissions:
   contents: read
 concurrency: zattle-history
@@ -18,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
-      TARGET: ${{ inputs.target || '3707863' }}
+      TARGET: ${{ inputs.target }}
     steps:
       - uses: actions/checkout@v4
       - run: |

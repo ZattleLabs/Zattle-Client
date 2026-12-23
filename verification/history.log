@@ -9,3 +9,34 @@ checkpoints met 19
 nodes used 1
 seconds 75, waiting for nodes 56, checking 5
 state 168107 bytes
+
+GitHub Actions run 51440507452, ubuntu-24.04, 2026-12-23, continued from the state above
+start at 100000 000000001c5c82cd6baccfc0879e3830fd50d5ede17fa2c37a9a253c610eb285
+node 1: /Zakura:1.10.0/, height 100000 to 300000, waiting 185 s, checking 9 s
+node 2: /Zebra:8.0.0/, height 300000 to 500000, waiting 324 s, checking 17 s
+node 3: /Zebra:8.0.1/, height 500000 to 700000, waiting 611 s, checking 26 s
+node 4: /Zebra:8.0.1/, height 700000 to 900000, waiting 859 s, checking 34 s
+node 5: /Zebra:8.0.1/, height 900000 to 1100000, waiting 1055 s, checking 43 s
+node 6: /Zebra:8.0.1/, height 1100000 to 1300000, waiting 1155 s, checking 52 s
+node 7: /Zakura:1.11.0/, height 1300000 to 1500000, waiting 1253 s, checking 60 s
+node 8: /Zakura:1.11.0/, height 1500000 to 1700000, waiting 1380 s, checking 69 s
+node 9: /Zebra:8.0.0/, height 1700000 to 1900000, waiting 1547 s, checking 77 s
+node 10: /Zebra:8.0.1/, height 1900000 to 2100000, waiting 1804 s, checking 86 s
+node 11: /Zebra:8.0.1/, height 2100000 to 2300000, waiting 2002 s, checking 95 s
+node 12: /Zakura:1.11.0/, height 2300000 to 2500000, waiting 2109 s, checking 103 s
+node 13: /Zebra:8.0.1/, height 2500000 to 2700000, waiting 2380 s, checking 112 s
+node 14: /Zakura:1.11.0/, height 2700000 to 2900000, waiting 2601 s, checking 121 s
+node 15: /Zakura:1.11.0/, height 2900000 to 3100000, waiting 2693 s, checking 129 s
+node 16: /Zebra:8.0.1/, height 3100000 to 3300000, waiting 2903 s, checking 138 s
+node 17: /Zakura:1.11.0/, height 3300000 to 3500000, waiting 3004 s, checking 146 s
+node 18: /Zakura:1.11.0/, height 3500000 to 3700000, waiting 3092 s, checking 155 s
+node 19: /Zakura:1.11.0/, height 3700000 to 3707863, waiting 3096 s, checking 156 s
+height 3707863
+hash 00000000004690d2627c98009bb7d18ae128d2911c940509bea4d66ab0a502c9
+total work 0x2046bdf24baf38ef
+checked in this run 3607863
+checkpoints met 688
+nodes used 19
+seconds 3493, waiting for nodes 3096, checking 156
+state 168107 bytes
+reached the start of the live check, same hash

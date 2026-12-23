@@ -28,7 +28,7 @@ A decision needs the window plus 11 more ancestors, so 113 today. The ancestors 
 Blocks 1 to 17 always use the limit. Applying the time adjustment to block 1 would give 1f06b851, while the chain has 1f07ffff. The recorded blocks settled this.
 
 ## Trusted start
-A journal begins with consecutive headers that are trusted as given: genesis alone, or enough headers to judge the next one. They still pass every rule they have the ancestors for. The program cannot tell whether they belong to mainnet. Nothing may fork off below the last trusted header. A journal that starts shortly before a future upgrade with a longer window would have to be created again.
+A journal begins with consecutive headers that are trusted as given: genesis alone, or enough headers to judge the next one. They still pass every rule they have the ancestors for. This part of the program cannot tell whether they belong to mainnet. For the committed start docs/history.md answers that. Nothing may fork off below the last trusted header. A journal that starts shortly before a future upgrade with a longer window would have to be created again.
 
 ## Fork choice
 The branch with strictly more accumulated work wins. On a tie the branch seen first stays. A change of branch reports the blocks to undo and to apply, in order. Headers that fork more than 1,000 blocks below the best tip are refused. The number matches Zebra's MAX_BLOCK_REORG_HEIGHT. Refusing by distance from the current tip is our simplification, not Zebra's state model.
