@@ -9,7 +9,7 @@ Every header passes the same rules as in the live check: layout, version, target
 fixtures/checkpoints.txt holds 708 heights and hashes taken from Zebra's mainnet checkpoint list (MIT or Apache-2.0), at least 5,000 blocks apart, up to block 3,662,587. A different block at one of these heights is refused. Without this a node could send a valid but cheap branch from the early years. The checkpoints replace no check.
 
 ## Result so far
-A run on GitHub Actions checked blocks 1 to 100,000 in 75 seconds: 56 waiting for one node, 5 checking, the rest for starting up. verification/history.log has the output. The last hash is the one Blockchair shows.
+A run on GitHub Actions checked blocks 1 to 100,000 in 75 seconds: 56 waiting for one node, 5 checking, the rest for finding one. verification/history.log has the output. The last hash is the one Blockchair shows.
 
 The full distance to block 3,707,863 has not been walked. If it is, the last hash has to equal the start of the live check.
 

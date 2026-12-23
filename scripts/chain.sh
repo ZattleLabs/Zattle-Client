@@ -6,7 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 rustc -V
 cargo test --locked -- --test-threads=1 > "$tmp/tests" 2>&1 || { cat "$tmp/tests"; exit 1; }
-grep -E '^test [a-z_]+ |^test result: ok\. [1-9]' "$tmp/tests"
+grep -E '^test [a-z0-9_]+ |^test result: ok\. [1-9]' "$tmp/tests"
 cargo clippy --locked --quiet --all-targets -- -D warnings
 cargo build --locked --quiet
 run=target/debug/zattle-chain
