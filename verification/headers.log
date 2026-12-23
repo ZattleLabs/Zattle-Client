@@ -11,8 +11,11 @@ test_only_one_public_address_per_network (test_headers.Messages.test_only_one_pu
 test_gaps_are_noticed (test_headers.Session.test_gaps_are_noticed) ... ok
 test_long_answers_are_joined (test_headers.Session.test_long_answers_are_joined) ... ok
 test_outdated_nodes_are_left (test_headers.Session.test_outdated_nodes_are_left) ... ok
+test_bad_nodes_do_not_stop_the_walk (test_history.History.test_bad_nodes_do_not_stop_the_walk) ... ok
+test_checkpoints_are_sorted_and_start_at_genesis (test_history.History.test_checkpoints_are_sorted_and_start_at_genesis) ... ok
+test_reaches_the_target_in_steps (test_history.History.test_reaches_the_target_in_steps) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 16.565s
+Ran 16 tests in 14.896s
 
 OK

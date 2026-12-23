@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 
+import follow
 import peer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,6 +117,11 @@ def main(binary, state, target):
     print(f"height {w.height}\nhash {w.hash}\ntotal work {w.work}\nchecked in this run {w.checked}\n"
           f"checkpoints met {w.met}\nnodes used {used}\nseconds {time.monotonic() - started:.0f}, "
           f"waiting for nodes {waiting:.0f}, checking {checking:.0f}\nstate {Path(state).stat().st_size} bytes")
+    if w.height == follow.FIRST + follow.TRUSTED - 1:
+        ours = peer.digest(bytes.fromhex(follow.FIXTURE.read_text().split()[follow.TRUSTED - 1]))[::-1].hex()
+        if w.hash != ours:
+            sys.exit("This is not the block the live check starts from.")
+        print("reached the start of the live check, same hash")
     if w.height < target:
         sys.exit("Target not reached. Run again to go on.")
 

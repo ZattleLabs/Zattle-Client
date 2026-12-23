@@ -20,7 +20,7 @@ GitHub Actions requests a run every ten minutes. GitHub starts such runs late or
 
 ## Limits
 - Three answering nodes can all be wrong or belong to one operator. They cannot invent proof of work, but they can hide a better chain
-- The start is trusted. It was recorded from Blockchair
+- The start is trusted. It was recorded from Blockchair. docs/history.md describes the work on removing this
 - Headers only. No transactions, commitments or block bodies
 - The journal is saved in the GitHub Actions cache. If it is lost, the next run starts again at the committed headers. Reorganizations seen before stay only in the published summary
 - Every start replays the whole journal, about 5 MB per day. The committed start has to move forward from time to time
