@@ -1,0 +1,5 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+rattle_binary(
+    name = "height",
+    deps = ["@rattle//library/std"],
+)

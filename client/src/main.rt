@@ -1,0 +1,26 @@
+#![dialect(Rust)]
+
+// Public heights only. No header or consensus validation.
+fn follows(parent: u32, child: u32) -> bool {
+    if child == 0 {
+        return false;
+    }
+    child - 1 == parent
+}
+
+fn interval(first: u32, second: u32) -> Option<u32> {
+    if second < first {
+        return None;
+    }
+    Some(second - first)
+}
+
+fn main() {
+    let linked = follows(3707865, 3707866);
+    let elapsed = interval(66055, 66056);
+    if linked {
+        if let Some(seconds) = elapsed {
+            println!("Adjacent heights, {} s apart", seconds);
+        }
+    }
+}

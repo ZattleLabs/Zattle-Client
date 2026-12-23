@@ -1,0 +1,18 @@
+rustc 1.89.0 (29483883e 2025-08-04)
+binary: rustc
+commit-hash: 29483883eed69d5fb4db01964cdf2af4d86e9cb2
+commit-date: 2025-08-04
+host: x86_64-unknown-linux-gnu
+release: 1.89.0
+LLVM version: 20.1.7
+Adjacent heights, 1 s apart
+
+running 5 tests
+test genesis_is_not_a_child ... ok
+test maximum_height ... ok
+test ordered_time_only ... ok
+test rejects_gaps_and_duplicates ... ok
+test small_domain_oracle ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
