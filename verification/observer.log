@@ -1,10 +1,15 @@
+test_bridge_still_sees_a_changed_hash (test_watch.Tests.test_bridge_still_sees_a_changed_hash) ... ok
 test_gap (test_watch.Tests.test_gap) ... ok
+test_gap_is_logged (test_watch.Tests.test_gap_is_logged) ... ok
+test_long_outage_stays_a_gap (test_watch.Tests.test_long_outage_stays_a_gap) ... ok
+test_no_extra_requests_when_windows_meet (test_watch.Tests.test_no_extra_requests_when_windows_meet) ... ok
+test_outage_is_bridged (test_watch.Tests.test_outage_is_bridged) ... ok
 test_overlap (test_watch.Tests.test_overlap) ... ok
 test_reject_bad_windows (test_watch.Tests.test_reject_bad_windows) ... ok
 test_repeated_poll (test_watch.Tests.test_repeated_poll) ... ok
 test_replacement (test_watch.Tests.test_replacement) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 0.005s
+Ran 10 tests in 0.015s
 
 OK
