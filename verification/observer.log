@@ -1,0 +1,10 @@
+test_gap (test_watch.Tests.test_gap) ... ok
+test_overlap (test_watch.Tests.test_overlap) ... ok
+test_reject_bad_windows (test_watch.Tests.test_reject_bad_windows) ... ok
+test_repeated_poll (test_watch.Tests.test_repeated_poll) ... ok
+test_replacement (test_watch.Tests.test_replacement) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.005s
+
+OK

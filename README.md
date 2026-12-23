@@ -4,6 +4,8 @@
 
 ## What we’re testing
  
+**M2 · Public block observer** — [Sampling and recovery](docs/observer.md) · [Workflow runs](https://github.com/ZattleLabs/Zattle-Client/actions/workflows/observer.yml) · [Dashboard](https://zattle.vercel.app/network)
+ 
 **M1 · Binary headers** — [Rust reference](https://github.com/ZattleLabs/Zattle-Client/blob/main/modules/header.rs) and [fixture notes](https://github.com/ZattleLabs/Zattle-Client/blob/main/docs/headers.md). Two mainnet headers round-trip byte for byte. Consensus validation remains open.
 
 Zattle Labs explores how to specify and test the behavior of a Zcash client in Rattle. Our first experiment starts with two public block records. Are their heights consecutive? How much time separates their timestamps?
