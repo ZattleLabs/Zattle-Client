@@ -66,6 +66,7 @@ def headers(payload):
 class Peer:
     def __init__(self, sock, limit=60):
         self.sock, self.end = sock, time.monotonic() + limit
+        self.stage, self.agent = "connected", ""
 
     def send(self, command, payload=b""):
         self.sock.sendall(message(command, payload))
@@ -117,10 +118,12 @@ class Peer:
                 if len(payload) < 80:
                     raise Misbehaved("short version")
                 theirs, = struct.unpack("<i", payload[:4])
+                self.stage = "got version"
+                self.agent = re.sub(r"[^\w/:.\- ]", "?", payload[81:81 + payload[80]].decode("ascii", "replace"))[:60] if len(payload) > 80 else ""
                 self.send(b"verack")
         if theirs < OLDEST:
             raise Misbehaved("outdated node")
-        self.spoken = min(VERSION, theirs)
+        self.spoken, self.stage = min(VERSION, theirs), "ready"
 
     def fetch(self, locator, most):
         """Consecutive headers after the first locator hash the node knows, at most `most`."""
@@ -141,8 +144,11 @@ class Peer:
 def ask(address, locator, most):
     with socket.create_connection((address, PORT), timeout=6) as sock:
         peer = Peer(sock)
-        peer.handshake()
-        return peer.fetch(locator, most)
+        try:
+            peer.handshake()
+            return peer.fetch(locator, most)
+        finally:
+            print(f"node {peer.agent or 'unknown'}, {peer.stage}")
 
 
 def find(rng):
