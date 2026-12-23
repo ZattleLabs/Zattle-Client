@@ -125,6 +125,9 @@ class Peer:
             raise Misbehaved("outdated node")
         self.spoken, self.stage = min(VERSION, theirs), "ready"
 
+    def extend(self, seconds):
+        self.end = time.monotonic() + seconds
+
     def fetch(self, locator, most):
         """Consecutive headers after the first locator hash the node knows, at most `most`."""
         out = []

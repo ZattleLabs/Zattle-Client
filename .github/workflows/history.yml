@@ -1,0 +1,41 @@
+name: Header history from genesis
+# Started by hand. Nothing is published, the result is in the log and the saved state.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Height to reach
+        default: '100000'
+        required: true
+  push:
+    branches: [m3-genesis]
+    paths: ['headers/history.py', 'chain/src/**', '.github/workflows/history.yml']
+permissions:
+  contents: read
+concurrency: zattle-history
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      TARGET: ${{ inputs.target || '100000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          rustup toolchain install 1.89.0 --profile minimal
+          cd chain && cargo build --locked --release
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/walk
+          key: walk-v1-${{ github.run_id }}
+          restore-keys: walk-v1-
+      - run: |
+          set -o pipefail
+          mkdir -p ~/walk
+          python3 headers/history.py chain/target/release/zattle-chain ~/walk/state "$TARGET" 2>&1 | tee result.txt
+          { echo '```'; tail -n 9 result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/walk
+          key: walk-v1-${{ github.run_id }}
