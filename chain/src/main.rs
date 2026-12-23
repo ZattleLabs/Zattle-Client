@@ -1,6 +1,7 @@
 //! zattle-chain create <journal> <height> <headers.hex>   trusted start, first header at height
 //! zattle-chain import <journal> <headers.hex>            one header per line
 //! zattle-chain status <journal>
+//! zattle-chain tail <journal> <count>                      best chain, newest first: height hash time
 use std::time::{SystemTime, UNIX_EPOCH};
 use std::{env, error::Error, fs, path::Path, process::ExitCode};
 use zattle_chain::{check::display, index::Change, store::Store};
@@ -66,8 +67,15 @@ fn run() -> Result<(), Box<dyn Error>> {
             status(&store);
         }
         ["status", journal] => status(&Store::open(Path::new(journal))?),
+        ["tail", journal, count] => {
+            let store = Store::open(Path::new(journal))?;
+            for hash in store.index().best_chain().iter().take(count.parse()?) {
+                let node = store.index().get(hash).ok_or("best chain is broken")?;
+                println!("{} {} {}", node.height, display(hash), node.past.time);
+            }
+        }
         _ => return Err(
-            "usage: create <journal> <height> <hex> | import <journal> <hex> | status <journal>"
+            "usage: create <journal> <height> <hex> | import <journal> <hex> | status <journal> | tail <journal> <count>"
                 .into(),
         ),
     }
