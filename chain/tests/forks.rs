@@ -1,11 +1,12 @@
 //! Synthetic trees. Mining real competing headers is out of reach, so these tests feed the index
-//! directly and skip `check`. They say nothing about proof of work.
+//! directly and skip `check` and `rules`. They say nothing about proof of work.
 mod common;
 use common::Rng;
 use primitive_types::U256;
 use std::collections::HashMap;
 use zattle_chain::check::{Checked, Hash};
 use zattle_chain::index::{Change, Index, Refused, MAX_REORG};
+use zattle_chain::rules::Broken;
 
 fn id(n: u64) -> Hash {
     let mut h = [0; 32];
@@ -18,6 +19,7 @@ fn block(n: u64, parent: u64, work: u64) -> Checked {
         parent: id(parent),
         work: U256::from(work),
         time: 0,
+        bits: 0,
     }
 }
 fn start() -> Index {
@@ -83,6 +85,43 @@ fn unknown_duplicate_and_deep() {
 fn height_does_not_wrap() {
     let mut i = Index::new(&block(1, 0, 1), u32::MAX);
     assert_eq!(i.insert(&block(2, 1, 1)), Err(Refused::HeightOverflow));
+}
+#[test]
+fn nothing_replaces_the_trusted_start() {
+    let mut i = start();
+    i.trust(&block(2, 1, 1)).unwrap();
+    i.trust(&block(3, 2, 1)).unwrap();
+    assert_eq!(i.insert(&block(12, 1, 99)), Err(Refused::BelowAnchor));
+    assert_eq!(i.insert(&block(13, 2, 99)), Err(Refused::BelowAnchor));
+    assert_eq!(i.insert(&block(4, 3, 1)), Ok(Change::Extended));
+    assert_eq!(i.trust(&block(5, 4, 1)), Err(Refused::UnknownParent));
+    assert_eq!(i.anchor().height, 102);
+}
+/// Two branches with different clocks. Each header is judged by its own ancestors.
+#[test]
+fn rules_follow_the_branch_not_the_best_tip() {
+    let at = |n, parent, time| Checked {
+        time,
+        bits: 0x1f07_ffff,
+        ..block(n, parent, 1)
+    };
+    let mut i = Index::new(&at(1, 0, 1000), 0);
+    for (n, p, t) in [
+        (2, 1, 9000),
+        (3, 2, 9100),
+        (4, 3, 9200),
+        (12, 1, 1100),
+        (13, 12, 1200),
+    ] {
+        assert_eq!(i.judge(&at(n, p, t)), Ok(()));
+        i.insert(&at(n, p, t)).unwrap();
+    }
+    assert_eq!(i.best().hash, id(4));
+    assert_eq!(i.judge(&at(14, 13, 1300)), Ok(()));
+    assert_eq!(i.judge(&at(14, 13, 9300)), Err(Broken::TimeTooLate));
+    assert_eq!(i.judge(&at(5, 4, 9300)), Ok(()));
+    assert_eq!(i.judge(&at(5, 4, 1300)), Err(Broken::TimeTooEarly));
+    assert_eq!(i.judge(&at(6, 99, 9300)), Err(Broken::MissingContext));
 }
 /// 300 random trees against a slow model that recomputes everything from the parent links.
 #[test]

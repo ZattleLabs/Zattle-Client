@@ -21,10 +21,11 @@ pub struct Checked {
     pub parent: Hash,
     pub work: U256,
     pub time: u32,
+    pub bits: u32,
 }
 
 /// Mainnet limit: 2^243 - 1.
-fn limit() -> U256 {
+pub fn limit() -> U256 {
     (U256::one() << 243) - 1
 }
 
@@ -58,7 +59,7 @@ pub fn work(target: U256) -> U256 {
 
 /// Layout, version, target range, hash below target, Equihash(200, 9).
 ///
-/// Whether `bits` is the value the difficulty rule demands needs ancestors and is NOT checked.
+/// Whether `bits` is the value the difficulty rule demands needs ancestors, see [`crate::rules`].
 pub fn check(raw: &[u8]) -> Result<Checked, Invalid> {
     let header = Header::parse(raw).ok_or(Invalid::Layout)?;
     // The top bit is a flag in later formats, so a signed reading must be at least 4.
@@ -77,6 +78,7 @@ pub fn check(raw: &[u8]) -> Result<Checked, Invalid> {
         parent: header.previous,
         work: work(target),
         time: header.time,
+        bits: header.bits,
     })
 }
 

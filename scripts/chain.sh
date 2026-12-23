@@ -10,10 +10,10 @@ grep -E '^test [a-z_]+ |^test result: ok\. [1-9]' "$tmp/tests"
 cargo clippy --locked --quiet --all-targets -- -D warnings
 cargo build --locked --quiet
 run=target/debug/zattle-chain
-head -n 1 ../fixtures/chain-recent.hex > "$tmp/anchor"
-tail -n +2 ../fixtures/chain-recent.hex > "$tmp/next"
-echo "Import: 16 consecutive mainnet headers"
-"$run" create "$tmp/journal" 3707864 "$tmp/anchor" > /dev/null
+head -n 113 ../fixtures/chain-recent.hex > "$tmp/start"
+tail -n +114 ../fixtures/chain-recent.hex > "$tmp/next"
+echo "Import: 16 mainnet headers after a trusted start of 113"
+"$run" create "$tmp/journal" 3707751 "$tmp/start" > /dev/null
 "$run" import "$tmp/journal" "$tmp/next" | tail -n 3
 echo "Torn write: last 700 bytes cut off"
 truncate -s -700 "$tmp/journal"

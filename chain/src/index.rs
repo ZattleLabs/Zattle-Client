@@ -1,5 +1,7 @@
 //! Fork tracking over already checked headers. Pure memory, no I/O.
+//! Difficulty and time are the caller's job: [`crate::store`] asks [`Index::judge`] first.
 use crate::check::{Checked, Hash};
+use crate::rules::{self, Broken, Past};
 use primitive_types::U256;
 use std::collections::HashMap;
 
@@ -14,6 +16,7 @@ pub struct Node {
     pub height: u32,
     /// Work since the anchor, anchor included. Not the total since genesis unless anchored there.
     pub work: U256,
+    pub past: Past,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,30 +34,66 @@ pub enum Change {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refused {
     UnknownParent,
+    /// Would replace part of the trusted start.
+    BelowAnchor,
     TooDeep,
     HeightOverflow,
 }
 
+fn past(h: &Checked) -> Past {
+    Past {
+        time: h.time,
+        bits: h.bits,
+    }
+}
+
 pub struct Index {
     nodes: HashMap<Hash, Node>,
+    /// Last trusted header. Nothing may fork off below it.
     anchor: Hash,
     best: Hash,
 }
 
 impl Index {
-    /// The anchor is trusted: its own ancestry is never looked at.
+    /// Starts with one trusted header. Its own ancestry is never looked at.
     pub fn new(anchor: &Checked, height: u32) -> Self {
         let node = Node {
             hash: anchor.hash,
             parent: anchor.parent,
             height,
             work: anchor.work,
+            past: past(anchor),
         };
         Self {
             nodes: HashMap::from([(node.hash, node)]),
             anchor: node.hash,
             best: node.hash,
         }
+    }
+
+    /// Extends the trusted start. Only possible while nothing else was added.
+    pub fn trust(&mut self, h: &Checked) -> Result<(), Refused> {
+        if h.parent != self.anchor || self.best != self.anchor {
+            return Err(Refused::UnknownParent);
+        }
+        let node = self.place(h)?.ok_or(Refused::BelowAnchor)?;
+        self.commit(node);
+        self.anchor = node.hash;
+        Ok(())
+    }
+
+    /// Difficulty and time of a header, seen from its own branch.
+    pub fn judge(&self, h: &Checked) -> Result<(), Broken> {
+        let mut at = self.nodes.get(&h.parent);
+        let height = at
+            .and_then(|p| p.height.checked_add(1))
+            .ok_or(Broken::MissingContext)?;
+        let mut before = Vec::with_capacity(rules::depth(height));
+        while let (Some(node), true) = (at, before.len() < rules::depth(height)) {
+            before.push(node.past);
+            at = self.nodes.get(&node.parent);
+        }
+        rules::check(height, past(h), &before)
     }
 
     pub fn best(&self) -> &Node {
@@ -79,6 +118,9 @@ impl Index {
             return Ok(None);
         }
         let parent = self.nodes.get(&h.parent).ok_or(Refused::UnknownParent)?;
+        if parent.height < self.anchor().height {
+            return Err(Refused::BelowAnchor);
+        }
         if self.best().height - self.fork_height(parent) > MAX_REORG {
             return Err(Refused::TooDeep);
         }
@@ -92,6 +134,7 @@ impl Index {
             parent: h.parent,
             height,
             work,
+            past: past(h),
         }))
     }
 

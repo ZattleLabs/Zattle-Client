@@ -1,6 +1,7 @@
-//! zattle-chain create <journal> <height> <header.hex>
-//! zattle-chain import <journal> <headers.hex>      one header per line
+//! zattle-chain create <journal> <height> <headers.hex>   trusted start, first header at height
+//! zattle-chain import <journal> <headers.hex>            one header per line
 //! zattle-chain status <journal>
+use std::time::{SystemTime, UNIX_EPOCH};
 use std::{env, error::Error, fs, path::Path, process::ExitCode};
 use zattle_chain::{check::display, index::Change, store::Store};
 
@@ -17,14 +18,10 @@ fn hex(line: &str) -> Result<Vec<u8>, String> {
 
 fn status(store: &Store) {
     let (tip, anchor) = (store.index().best(), store.index().anchor());
-    println!(
-        "anchor {} {} (trusted, not validated further back)",
-        anchor.height,
-        display(&anchor.hash)
-    );
+    println!("trusted up to {} {}", anchor.height, display(&anchor.hash));
     println!("tip    {} {}", tip.height, display(&tip.hash));
     println!(
-        "headers {}  work since anchor {:#x}",
+        "headers {}  work {:#x}, trusted start included",
         store.index().len(),
         tip.work
     );
@@ -42,15 +39,19 @@ fn run() -> Result<(), Box<dyn Error>> {
         ["create", journal, height, file] => {
             status(&Store::create(
                 Path::new(journal),
-                &hex(&fs::read_to_string(file)?)?,
+                &fs::read_to_string(file)?
+                    .lines()
+                    .map(hex)
+                    .collect::<Result<Vec<_>, _>>()?,
                 height.parse()?,
             )?);
         }
         ["import", journal, file] => {
             let mut store = Store::open(Path::new(journal))?;
+            let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
             for (n, line) in fs::read_to_string(file)?.lines().enumerate() {
                 let (header, change) = store
-                    .insert(&hex(line)?)
+                    .insert(&hex(line)?, now)
                     .map_err(|e| format!("line {}: {e}", n + 1))?;
                 let what = match change {
                     Change::Known => "known".into(),

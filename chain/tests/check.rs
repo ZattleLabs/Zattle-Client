@@ -13,7 +13,7 @@ fn known_hashes() {
     );
     // The two records of the M0 fixture, recorded there before this code existed.
     let recorded = std::fs::read_to_string("../fixtures/blocks.json").unwrap();
-    for raw in &chain(RECENT)[1..3] {
+    for raw in &chain(RECENT)[114..116] {
         assert!(recorded.contains(&show(raw)));
     }
 }
