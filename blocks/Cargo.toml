@@ -1,0 +1,11 @@
+[package]
+name = "zattle-blocks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+license = "Apache-2.0"
+publish = false
+
+# Apart from chain/, because this pulls in the whole Zcash protocol library.
+[dependencies]
+zebra-chain = "=20.0.0"

@@ -26,4 +26,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cd chain && cargo build --locked
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            blocks/target
+          key: blocks-test-${{ hashFiles('blocks/Cargo.lock', 'blocks/rust-toolchain.toml') }}
+      - run: rustup toolchain install 1.91.0 --profile minimal --component clippy
+      - run: cd blocks && cargo build --locked && cargo test --locked && cargo clippy --locked --all-targets -- -D warnings
       - run: python3 -m unittest discover -s headers

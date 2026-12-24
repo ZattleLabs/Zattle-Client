@@ -125,7 +125,7 @@ class Follow(unittest.TestCase):
     def test_nodes_extend_and_confirm(self):
         result = self.run_with(ask(RAW[:-3]), ask(RAW), ask(RAW))
         self.assertEqual((result["added"], result["reorgs"]), (16, []))
-        self.assertEqual(result["nodes"], dict(asked=3, answered=3, agreed=3, refused=0))
+        self.assertEqual(result["nodes"], dict(wanted=3, asked=3, answered=3, agreed=3, refused=0))
         self.assertEqual(self.chain.tail(1)[0][0], 3_707_879)
         # Next run: nothing new, still confirmed. The journal is found again.
         self.assertFalse(self.chain.start())
@@ -140,7 +140,7 @@ class Follow(unittest.TestCase):
         late[100] ^= 1
         for fake in (bytes(bad), bytes(late), RAW[120]):
             result = self.run_with(lambda *a, fake=fake: [fake])
-            self.assertEqual(result["nodes"], dict(asked=1, answered=0, agreed=0, refused=1))
+            self.assertEqual(result["nodes"], dict(wanted=3, asked=1, answered=0, agreed=0, refused=1))
             self.assertEqual(result["added"], 0)
         self.assertEqual(self.chain.tail(1)[0][0], 3_707_863)
         # An honest node afterwards still gets through.
@@ -150,7 +150,7 @@ class Follow(unittest.TestCase):
         def silent(*a):
             raise peer.Misbehaved("closed the connection")
         result = self.run_with(silent, lambda *a: [], ask(RAW))
-        self.assertEqual(result["nodes"], dict(asked=3, answered=1, agreed=1, refused=0))
+        self.assertEqual(result["nodes"], dict(wanted=3, asked=3, answered=1, agreed=1, refused=0))
 
     def test_summary_and_comparison(self):
         result = self.run_with(ask(RAW))
@@ -159,7 +159,7 @@ class Follow(unittest.TestCase):
         self.assertEqual(follow.compare(rows, state), dict(heights=5, different=0))
         state["blocks"][0]["hash"] = "0" * 64
         self.assertEqual(follow.compare(rows, state)["different"], 1)
-        s = follow.summary(self.chain, dict(runs=[1], reorgs=[dict(at=1)]), result, None, 5)
+        s = follow.summary(self.chain, dict(runs=[1], reorgs=[dict(at=1)]), result, None, None, 5)
         self.assertEqual((s["headers"], s["tip"]["height"], s["runs"], len(s["recent"])), (16, 3_707_879, [1, 5], 17))
 
     def test_a_foreign_journal_is_refused(self):
@@ -169,6 +169,14 @@ class Follow(unittest.TestCase):
         subprocess.run([BINARY, "create", other, "3707752", start], check=True, capture_output=True)
         with self.assertRaises(RuntimeError):
             follow.Chain(BINARY, other).start()
+
+    def test_seeds_are_asked_again(self):
+        rounds = iter([["1.1.1.1", "2.2.2.2"], ["2.2.2.2", "3.3.3.3"], [], ["4.4.4.4"], ["5.5.5.5"]])
+        real, peer.find = peer.find, lambda rng: next(rounds)
+        try:
+            self.assertEqual(list(follow.addresses(None)), ["1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"])
+        finally:
+            peer.find = real
 
     def test_locator(self):
         rows = [(i, f"{i:064x}", 0) for i in range(1001)]

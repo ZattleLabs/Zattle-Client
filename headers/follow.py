@@ -1,6 +1,6 @@
 """Follows the mainnet header chain: public nodes in, checked journal and a summary out.
 
-    python3 headers/follow.py <zattle-chain binary> <journal> <summary.json>
+    python3 headers/follow.py <zattle-chain> <zattle-blocks> <journal> <summary.json>
 """
 import json
 import os
@@ -13,6 +13,7 @@ import tempfile
 import time
 from urllib.request import urlopen
 
+import bodies
 import peer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,7 +21,9 @@ FIXTURE = ROOT / "fixtures" / "chain-recent.hex"
 FIRST, TRUSTED = 3_707_751, 113
 OBSERVER = "https://raw.githubusercontent.com/ZattleLabs/Zattle-Client/refs/heads/observer-data/state.json"
 WANTED = 3      # nodes that have to answer before the run ends
-ATTEMPTS = 60   # nodes tried at most
+ATTEMPTS = 200  # nodes tried at most
+ROUNDS = 4      # times the seeds are asked again while answers are missing
+PATIENCE = 300  # seconds after which no further node is tried
 OVERLAP = 10    # known headers every node repeats, so that it confirms or contradicts them
 MOST = 40_000   # headers taken from one node
 
@@ -86,12 +89,23 @@ def locator(rows):
     return [bytes.fromhex(rows[i][1])[::-1] for i in picks]
 
 
+def addresses(rng):
+    """Seeds answer with another selection each time, so asking again finds other nodes."""
+    seen, end = set(), time.monotonic() + PATIENCE
+    for _ in range(ROUNDS):
+        for a in peer.find(rng):
+            if time.monotonic() > end or len(seen) == ATTEMPTS:
+                return
+            if a not in seen:
+                seen.add(a)
+                yield a
+
+
 def follow(chain, addresses, ask, now):
+    """Also returns the nodes that answered, for the blocks."""
     asked = added = refused = 0
-    reorgs, last = [], []
-    for address in addresses[:ATTEMPTS]:
-        if len(last) == WANTED:
-            break
+    reorgs, last, good = [], [], []
+    for address in addresses:
         asked += 1
         try:
             got = ask(address, locator(chain.tail(1001)), MOST)
@@ -109,9 +123,12 @@ def follow(chain, addresses, ask, now):
             refused += 1
             continue
         last.append(peer.digest(got[-1])[::-1].hex())
+        good.append(address)
+        if len(last) == WANTED:
+            break
     best = {digest for _, digest, _ in chain.tail(1001)}
-    return dict(added=added, reorgs=reorgs,
-                nodes=dict(asked=asked, answered=len(last), agreed=sum(h in best for h in last), refused=refused))
+    return dict(added=added, reorgs=reorgs, good=good,
+                nodes=dict(wanted=WANTED, asked=asked, answered=len(last), agreed=sum(h in best for h in last), refused=refused))
 
 
 def compare(rows, state):
@@ -126,7 +143,7 @@ def sample():
         return json.loads(r.read(1_000_000))
 
 
-def summary(chain, old, result, compared, now):
+def summary(chain, old, result, compared, blocks, now):
     rows = chain.tail(20)
     height, digest, stamp = rows[0]
     return dict(
@@ -134,20 +151,20 @@ def summary(chain, old, result, compared, now):
         start=dict(height=FIRST + TRUSTED - 1),
         tip=dict(height=height, hash=digest, time=stamp),
         headers=height - (FIRST + TRUSTED - 1),
-        added=result["added"], nodes=result["nodes"], compared=compared,
+        added=result["added"], nodes=result["nodes"], compared=compared, blocks=blocks,
         reorgs=(old.get("reorgs", []) + result["reorgs"])[-20:],
         runs=(old.get("runs", []) + [now])[-144:],
         recent=[dict(height=h, hash=d, time=t) for h, d, t in rows],
     )
 
 
-def main(binary, journal, out):
+def main(binary, checker, journal, out):
     now, out = int(time.time()), Path(out)
     old = json.loads(out.read_text()) if out.exists() else {}
     chain = Chain(binary, journal)
     if chain.start():
         print("new journal from the committed start")
-    result = follow(chain, peer.find(random.SystemRandom()), peer.ask, now)
+    result = follow(chain, addresses(random.SystemRandom()), peer.ask, now)
     if not result["nodes"]["answered"]:
         sys.exit("No node answered. Summary unchanged.")
     try:
@@ -155,7 +172,8 @@ def main(binary, journal, out):
     except (OSError, ValueError, KeyError, TypeError) as e:
         print("no comparison:", type(e).__name__)
         compared = None
-    text = json.dumps(summary(chain, old, result, compared, now), indent=2) + "\n"
+    blocks = bodies.follow(checker, old.get("blocks"), chain.tail(1001), result["reorgs"], result["good"], peer.connect)
+    text = json.dumps(summary(chain, old, result, compared, blocks, now), indent=2) + "\n"
     tmp = out.with_suffix(".tmp")
     tmp.write_text(text)
     os.replace(tmp, out)

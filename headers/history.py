@@ -7,7 +7,6 @@ Run it again with the same state to go on. The headers themselves are not kept.
 from pathlib import Path
 import random
 import re
-import socket
 import subprocess
 import sys
 import tempfile
@@ -50,17 +49,6 @@ class Walk:
         error = self.add(new)
         if error:
             raise RuntimeError(error)
-
-
-def connect(address):
-    sock = socket.create_connection((address, peer.PORT), timeout=6)
-    node = peer.Peer(sock, 30)
-    try:
-        node.handshake()
-    except BaseException:
-        sock.close()
-        raise
-    return node
 
 
 def walk(state, target, addresses, connect, clock=time.monotonic):
@@ -113,7 +101,7 @@ def main(binary, state, target):
     w = Walk(binary, state)
     w.start()
     print("start at", w.height, w.hash, flush=True)
-    used, waiting, checking = walk(w, target, addresses(random.SystemRandom()), connect)
+    used, waiting, checking = walk(w, target, addresses(random.SystemRandom()), peer.connect)
     print(f"height {w.height}\nhash {w.hash}\ntotal work {w.work}\nchecked in this run {w.checked}\n"
           f"checkpoints met {w.met}\nnodes used {used}\nseconds {time.monotonic() - started:.0f}, "
           f"waiting for nodes {waiting:.0f}, checking {checking:.0f}\nstate {Path(state).stat().st_size} bytes")

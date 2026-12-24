@@ -1,7 +1,7 @@
-"""Asks one public Zcash mainnet node for block headers. Outbound only, headers only.
+"""Asks one public Zcash mainnet node for headers and blocks. Outbound only.
 
 Everything a node sends is untrusted. This module checks framing and size, nothing else.
-The Rust program in chain/ decides whether a header is valid.
+The Rust programs in chain/ and blocks/ decide what is valid.
 """
 import hashlib
 import ipaddress
@@ -20,6 +20,7 @@ OLDEST = 170_190       # NU7. Older nodes follow another chain.
 AGENT = b"/zattle-headers:0.1/"
 HEADER = 1487
 PER_MESSAGE = 160
+PER_REQUEST = 16   # blocks, the most Zebra answers at once
 MAX_PAYLOAD = 2 * 1024 * 1024
 
 
@@ -142,6 +143,36 @@ class Peer:
                 break
             locator = [digest(out[-1])]
         return out
+
+    def blocks(self, hashes):
+        """Raw blocks for some of `hashes` (wire order), as {hash: bytes}. A node may leave some out."""
+        self.send(b"getdata", compact(len(hashes)) + b"".join(struct.pack("<I", 2) + h for h in hashes))
+        open_, out = set(hashes), {}
+        while open_:
+            command, payload = self.wait(b"block", b"notfound")
+            if command == b"notfound":
+                missing = {payload[i + 4:i + 36] for i in range(1, len(payload) - 35, 36)}
+                if not missing & open_:
+                    raise Misbehaved("odd notfound")
+                open_ -= missing
+                continue
+            block = digest(payload[:HEADER])
+            if block not in open_:
+                raise Misbehaved("sent a block nobody asked for")
+            open_.remove(block)
+            out[block] = payload
+        return out
+
+
+def connect(address, limit=60):
+    sock = socket.create_connection((address, PORT), timeout=6)
+    node = Peer(sock, limit)
+    try:
+        node.handshake()
+    except BaseException:
+        sock.close()
+        raise
+    return node
 
 
 def ask(address, locator, most):

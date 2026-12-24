@@ -4,14 +4,14 @@ on:
     - cron: '8,18,28,38,48,58 * * * *'
   workflow_dispatch:
   push:
-    paths: ['headers/**', 'chain/src/**', '.github/workflows/headers.yml']
+    paths: ['headers/**', 'chain/src/**', 'blocks/src/**', '.github/workflows/headers.yml']
 permissions:
   contents: write
 concurrency: zattle-headers-${{ github.ref }}
 jobs:
   follow:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -23,6 +23,16 @@ jobs:
         run: |
           rustup toolchain install 1.89.0 --profile minimal
           cd chain && cargo build --locked --release && cp target/release/zattle-chain ~/zattle-chain
+      # zebra-chain takes minutes to build, so its program has its own saved copy.
+      - uses: actions/cache@v4
+        id: blocks
+        with:
+          path: ~/zattle-blocks
+          key: blocks-${{ hashFiles('blocks/src/**', 'blocks/Cargo.lock', 'blocks/Cargo.toml', 'blocks/rust-toolchain.toml') }}
+      - if: steps.blocks.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install 1.91.0 --profile minimal
+          cd blocks && cargo build --locked --release && cp target/release/zattle-blocks ~/zattle-blocks
       # One saved journal per hour is enough. A lost journal is rebuilt from the committed headers.
       - run: echo "HOUR=$(date -u +%Y%m%d%H)" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -32,10 +42,10 @@ jobs:
           restore-keys: journal-v2-
       - name: Read the published summary
         run: git fetch --depth=1 origin refs/heads/chain-data && git show FETCH_HEAD:headers.json > "$RUNNER_TEMP/headers.json" || rm -f "$RUNNER_TEMP/headers.json"
-      - name: Ask public nodes and check their headers
+      - name: Ask public nodes and check their headers and blocks
         run: |
           mkdir -p ~/journal
-          python3 headers/follow.py ~/zattle-chain ~/journal/headers "$RUNNER_TEMP/headers.json"
+          python3 headers/follow.py ~/zattle-chain ~/zattle-blocks ~/journal/headers "$RUNNER_TEMP/headers.json"
       - name: Publish the summary
         if: github.ref == 'refs/heads/main'
         run: |
@@ -48,5 +58,5 @@ jobs:
           fi
           cp "$RUNNER_TEMP/headers.json" headers.json
           git add -f headers.json
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record checked mainnet headers'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record checked mainnet headers and blocks'
           git push origin HEAD:refs/heads/chain-data

@@ -1,0 +1,7 @@
+rustc 1.91.0 (f8297e351 2025-10-28)
+test a_repeated_last_transaction_is_noticed ... ok
+test other_transactions_are_refused ... ok
+test recorded_blocks_fit_their_headers ... ok
+test wrong_place_or_length_is_refused ... ok
+test every_byte_counts_only_up_to_format_4 ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s

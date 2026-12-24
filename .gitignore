@@ -5,3 +5,4 @@ __pycache__/
 /state.json
 /state.tmp
 chain/target/
+blocks/target/
