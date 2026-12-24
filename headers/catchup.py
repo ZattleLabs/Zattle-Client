@@ -2,7 +2,7 @@
 
     python3 headers/catchup.py <zattle-blocks binary> <record.json>
 
-Compares every block from the activation of NU8 to the last committed header. The commitment trees
+The headers come from a node too. Compares every block from the activation of NU8 to the last committed header. The commitment trees
 right before NU8 come from a public server (fixtures/nu8-start.json). They need no trust, see
 blocks/src/commitment.rs.
 """

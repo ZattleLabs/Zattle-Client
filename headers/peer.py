@@ -145,11 +145,19 @@ class Peer:
         return out
 
     def blocks(self, hashes):
-        """Raw blocks for some of `hashes` (wire order), as {hash: bytes}. A node may leave some out."""
+        """Raw blocks for some of `hashes` (wire order), as {hash: bytes}. A node may leave some out.
+        Many stop after about 1 MB per request without a word. They answer in order, so the pong to
+        a ping behind the request marks the end."""
+        end = os.urandom(8)
         self.send(b"getdata", compact(len(hashes)) + b"".join(struct.pack("<I", 2) + h for h in hashes))
+        self.send(b"ping", end)
         open_, out = set(hashes), {}
         while open_:
-            command, payload = self.wait(b"block", b"notfound")
+            command, payload = self.wait(b"block", b"notfound", b"pong")
+            if command == b"pong":
+                if payload == end:
+                    break
+                continue
             if command == b"notfound":
                 missing = {payload[i + 4:i + 36] for i in range(1, len(payload) - 35, 36)}
                 if not missing & open_:

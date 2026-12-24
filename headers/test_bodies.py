@@ -25,8 +25,9 @@ def wire(raw):
 ROWS = [(h, wire(raw)[::-1].hex(), 0) for h, raw in sorted(RAW.items(), reverse=True)]
 
 
-def node(blocks):
-    """Answers getdata with what `blocks` holds under a hash, or notfound."""
+def node(blocks, limit=1 << 30):
+    """Answers getdata with what `blocks` holds under a hash, or notfound. Like Zebra it silently
+    ends an answer once `limit` bytes are out."""
     ours, theirs = socket.socketpair()
 
     def serve():
@@ -35,10 +36,14 @@ def node(blocks):
             try:
                 while True:
                     _, q = p.wait(b"getdata")
+                    sent = 0
                     for i in range(q[0]):
                         kind, digest = q[1 + 36 * i:5 + 36 * i], q[5 + 36 * i:37 + 36 * i]
                         assert kind == struct.pack("<I", 2)
+                        if sent >= limit:
+                            break
                         if digest in blocks:
+                            sent += len(blocks[digest])
                             p.send(b"block", blocks[digest])
                         else:
                             p.send(b"notfound", b"\1" + kind + digest)
@@ -84,6 +89,10 @@ class Bodies(unittest.TestCase):
         self.assertEqual(numbers(r), (2, 2, 1, 2, 3))
         r = run(r, [ALL, ALL], per_node=1)
         self.assertEqual(numbers(r)[0], 5)
+
+    def test_silently_shortened_answers_are_asked_for_again(self):
+        r = bodies.follow(BINARY, EMPTY, CHAIN, [node(ALL, 1)])
+        self.assertEqual(numbers(r), (5, 5, 4, 5, 0))
 
     def test_changed_signatures_are_noticed(self):
         # The last bytes of this block belong to a proof or signature, so the IDs stay the same.
