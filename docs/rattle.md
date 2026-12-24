@@ -17,12 +17,13 @@ scripts/rattle-host.sh removes the line that names the dialect and tests the sam
 The two versions share no code. scripts/wasm.sh compiles the same source to WebAssembly, so that the website can run it. The output is in verification/rattle.log.
 
 ## Compiled by Rattle itself
-scripts/compiler.sh built the Rattle compiler from upstream's pinned source on a hosted runner, up to stage 2, the first complete compiler. That took five hours and 22 minutes. scripts/native.sh then compiled two of our programs with it and ran them:
+scripts/compiler.sh built the Rattle compiler from upstream's pinned source on a hosted runner, up to stage 2, the first complete compiler. That took five hours and 22 minutes. scripts/native.sh then compiled our programs with it and ran them:
 
 - The difficulty and time rules accept the same 2,030 recorded blocks as the test with stock Rust
 - The height example prints the output that we expect
+- The heartbeat rules give the expected answer in all 5,797 cases of fixtures/heartbeat.csv. scripts/heartbeat-cases.py works out these answers in Python and shares no code with the rules
 
-The run and the hashes of the files are in verification/rattle-native.log. The other Rattle sources in this repository have not been through this compiler. Upstream's later stages, in which the compiler reproduces itself, were left out.
+.github/workflows/native.yml repeats this with the finished compiler in a few minutes. The runs and the hashes of the files are in verification/rattle-native.log. The rules in gates/ have not been through this compiler. Upstream's later stages, in which the compiler reproduces itself, were left out.
 
 ## What is open
 **Nothing is proved.** The compiler ran with --unproved: it accepts and translates the code, but shows no property of it. Memory safety comes from a full Rattle build, and a statement like "no block with the wrong difficulty passes" needs a written contract.
