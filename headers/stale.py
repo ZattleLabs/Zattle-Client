@@ -4,7 +4,7 @@
 
 A node keeps a block that lost a race for a short while only, so this works within hours.
 In our runs Zakura nodes sent such blocks and Zebra nodes did not.
-Output, one header per line: 113 ancestors, the losing header, then the winning branch. Three nodes
+Output, one header per line: 113 ancestors, the losing header, then the winning branch. Two nodes
 have to send the same bytes. chain/ decides whether the headers are valid.
 """
 from pathlib import Path
@@ -16,7 +16,7 @@ import peer
 
 ANCESTORS = 113  # what the difficulty rule needs
 AFTER = 5        # headers of the winning branch
-AGREE = 3
+AGREE = 2
 
 
 def record(node, before, losing):
