@@ -1,0 +1,149 @@
+name: Rattle compiler
+# Builds the compiler from Anthropic's source in parts of less than six hours.
+on:
+  workflow_dispatch:
+  push:
+    branches: [m3-rattle]
+    paths: ['scripts/compiler.sh', '.github/workflows/rattle.yml']
+permissions:
+  contents: read
+jobs:
+  part1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          df -h / ; free -g
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-1
+          restore-keys: rattle-stage2-
+      - name: Build
+        id: build
+        run: |
+          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          du -sh ../rattle; free -g
+          # Out of time is no failure. The next part goes on.
+          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
+        shell: bash
+      - name: Keep what is done
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-1
+  part2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: part1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          df -h / ; free -g
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-2
+          restore-keys: rattle-stage2-
+      - name: Build
+        id: build
+        run: |
+          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          du -sh ../rattle; free -g
+          # Out of time is no failure. The next part goes on.
+          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
+        shell: bash
+      - name: Keep what is done
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-2
+  part3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: part2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          df -h / ; free -g
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-3
+          restore-keys: rattle-stage2-
+      - name: Build
+        id: build
+        run: |
+          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          du -sh ../rattle; free -g
+          # Out of time is no failure. The next part goes on.
+          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
+        shell: bash
+      - name: Keep what is done
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-3
+  part4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    needs: part3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          df -h / ; free -g
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-4
+          restore-keys: rattle-stage2-
+      - name: Build
+        id: build
+        run: |
+          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          du -sh ../rattle; free -g
+          # Out of time is no failure. The next part goes on.
+          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
+        shell: bash
+      - name: Keep what is done
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ../rattle
+            ~/.cargo/registry
+          key: rattle-stage2-${{ github.run_id }}-4
