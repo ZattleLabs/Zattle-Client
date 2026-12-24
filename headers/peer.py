@@ -176,13 +176,18 @@ def connect(address, limit=60):
 
 
 def ask(address, locator, most):
-    with socket.create_connection((address, PORT), timeout=6) as sock:
-        peer = Peer(sock)
-        try:
-            peer.handshake()
-            return peer.fetch(locator, most)
-        finally:
-            print(f"node {peer.agent or 'unknown'}, {peer.stage}")
+    """Headers and the open connection. Nodes often refuse a second call right after the first,
+    so whoever wants blocks too has to stay on the line."""
+    sock = socket.create_connection((address, PORT), timeout=6)
+    node = Peer(sock)
+    try:
+        node.handshake()
+        return node.fetch(locator, most), node
+    except BaseException:
+        sock.close()
+        raise
+    finally:
+        print(f"node {node.agent or 'unknown'}, {node.stage}")
 
 
 def find(rng):

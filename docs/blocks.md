@@ -17,7 +17,7 @@ Parsing, transaction IDs and the Merkle tree come from zebra-chain 20.0.0. No cr
 From transaction format 5 on, the ID leaves out signatures and proofs. The header covers them through another field that depends on the history of the whole upgrade, and that field is not checked yet. A node could therefore change such bytes unnoticed. A test in blocks/tests/bodies.rs records this.
 
 ## Runs
-A run takes all blocks since the last one, at most 250. After a longer pause the oldest are left out and counted as `skipped`. A block that a reorganization replaced is compared again. A node that sends something unfitting is left, and the next one continues at the same block. The first run took the 100 newest blocks.
+The blocks come over the connections that already delivered headers, because nodes often refuse a second call. If those are not enough, further nodes are asked. A run takes all blocks since the last one, at most 250. After a longer pause the oldest are left out and counted as `skipped`. A block that a reorganization replaced is compared again. A node that sends something unfitting is left, and the next one continues at the same block. The first run took the 100 newest blocks.
 
 The first trial on 2026-12-24 compared 100 blocks with 227 transactions of the formats 5, 6 and 7 (GitHub Actions run 51472710437).
 

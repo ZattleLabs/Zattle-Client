@@ -39,7 +39,17 @@ def plan(old, rows, reorgs):
     return todo[-PER_RUN:], max(0, rows[0][0] - last - min(len(todo), PER_RUN))
 
 
-def follow(binary, old, rows, reorgs, addresses, connect):
+def lines(open_, addresses, connect):
+    """Open connections first. If they are not enough, further nodes are called."""
+    yield from open_
+    for address in addresses:
+        try:
+            yield connect(address)
+        except (OSError, peer.Misbehaved):
+            continue
+
+
+def follow(binary, old, rows, reorgs, nodes):
     """`rows` is the best chain as (height, hash, time), newest first."""
     todo, skipped = plan(old, rows, reorgs)
     result = dict(old or dict(first=todo[0][0], last=todo[0][0] - 1, checked=0, transactions=0, bytes=0,
@@ -48,14 +58,8 @@ def follow(binary, old, rows, reorgs, addresses, connect):
     if skipped and todo:
         result["skipped"] += skipped
         result["last"] = todo[0][0] - 1
-    for address in addresses:
-        if not todo:
-            break
-        try:
-            node = connect(address, 120)
-        except (OSError, peer.Misbehaved) as e:
-            print("blocks, no connection:", type(e).__name__)
-            continue
+    for node in nodes if todo else ():
+        node.extend(120)
         with node.sock:
             try:
                 while todo:
@@ -80,6 +84,8 @@ def follow(binary, old, rows, reorgs, addresses, connect):
                         raise peer.Misbehaved(error)
             except (OSError, peer.Misbehaved) as e:
                 print("blocks, next node:", type(e).__name__, e if isinstance(e, peer.Misbehaved) else "")
+        if not todo:
+            break
     result["versions"] = dict(sorted(versions.items()))
     result["added"] = result["checked"] - before
     result["behind"] = len(todo)

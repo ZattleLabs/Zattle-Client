@@ -49,8 +49,7 @@ ALL = {wire(raw): raw for raw in RAW.values()}
 
 
 def follow(old, nodes, rows=ROWS, reorgs=()):
-    line = iter(nodes)
-    return bodies.follow(BINARY, old, rows, reorgs, range(len(nodes)), lambda a, limit: node(next(line)))
+    return bodies.follow(BINARY, old, rows, reorgs, map(node, nodes))
 
 
 class Bodies(unittest.TestCase):
@@ -87,6 +86,20 @@ class Bodies(unittest.TestCase):
                 return RAW[2726400]
         r = follow(None, [Wrong()], rows=ROWS[-1:])
         self.assertEqual(r["checked"], 0)
+
+    def test_open_lines_come_first_then_new_ones(self):
+        called = []
+
+        def connect(address):
+            called.append(address)
+            if address == "a":
+                raise ConnectionResetError
+            return node(ALL)
+        r = bodies.follow(BINARY, None, ROWS, [], bodies.lines([node(ALL)], "ab", connect))
+        self.assertEqual((r["checked"], called), (4, []))
+        # The open line knows no blocks, "a" hangs up, "b" helps.
+        r = bodies.follow(BINARY, None, ROWS, [], bodies.lines([node({})], "abc", connect))
+        self.assertEqual((r["checked"], called), (4, ["a", "b"]))
 
     def test_plan(self):
         rows = [(h, "", 0) for h in range(2000, 999, -1)]

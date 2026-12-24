@@ -102,18 +102,19 @@ def addresses(rng):
 
 
 def follow(chain, addresses, ask, now):
-    """Also returns the nodes that answered, for the blocks."""
+    """Also returns the connections of the nodes that answered, for the blocks."""
     asked = added = refused = 0
     reorgs, last, good = [], [], []
     for address in addresses:
         asked += 1
         try:
-            got = ask(address, locator(chain.tail(1001)), MOST)
+            got, node = ask(address, locator(chain.tail(1001)), MOST)
         except (OSError, peer.Misbehaved) as e:
             print("no answer:", type(e).__name__, e if isinstance(e, peer.Misbehaved) else "")
             continue
         if not got:
             print("no answer: node knows none of our recent headers or is behind")
+            node.sock.close()
             continue
         new, changes, error = chain.add(got)
         print(f"{len(got)} headers, {new} new" + (f", refused: {error}" if error else ""))
@@ -121,9 +122,10 @@ def follow(chain, addresses, ask, now):
         reorgs += [dict(c, at=now) for c in changes]
         if error:
             refused += 1
+            node.sock.close()
             continue
         last.append(peer.digest(got[-1])[::-1].hex())
-        good.append(address)
+        good.append(node)
         if len(last) == WANTED:
             break
     best = {digest for _, digest, _ in chain.tail(1001)}
@@ -164,7 +166,8 @@ def main(binary, checker, journal, out):
     chain = Chain(binary, journal)
     if chain.start():
         print("new journal from the committed start")
-    result = follow(chain, addresses(random.SystemRandom()), peer.ask, now)
+    more = addresses(random.SystemRandom())
+    result = follow(chain, more, peer.ask, now)
     if not result["nodes"]["answered"]:
         sys.exit("No node answered. Summary unchanged.")
     try:
@@ -172,7 +175,8 @@ def main(binary, checker, journal, out):
     except (OSError, ValueError, KeyError, TypeError) as e:
         print("no comparison:", type(e).__name__)
         compared = None
-    blocks = bodies.follow(checker, old.get("blocks"), chain.tail(1001), result["reorgs"], result["good"], peer.connect)
+    blocks = bodies.follow(checker, old.get("blocks"), chain.tail(1001), result["reorgs"],
+                           bodies.lines(result["good"], more, peer.connect))
     text = json.dumps(summary(chain, old, result, compared, blocks, now), indent=2) + "\n"
     tmp = out.with_suffix(".tmp")
     tmp.write_text(text)

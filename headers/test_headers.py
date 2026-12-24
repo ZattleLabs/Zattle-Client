@@ -48,12 +48,16 @@ def node(chain, version=peer.VERSION, noise=(), per=peer.PER_MESSAGE):
     return ours
 
 
+def line():
+    """A connection nobody talks on."""
+    return peer.Peer(socket.socketpair()[0])
+
+
 def ask(chain, **how):
     def run(address, locator, most):
-        with node(chain, **how) as sock:
-            p = peer.Peer(sock, 5)
-            p.handshake()
-            return p.fetch(locator, most)
+        p = peer.Peer(node(chain, **how), 5)
+        p.handshake()
+        return p.fetch(locator, most), p
     return run
 
 
@@ -101,7 +105,7 @@ class Session(unittest.TestCase):
             got = ask(RAW, per=50, noise=[(b"ping", bytes(8)), (b"inv", b"\0")])("", start, 1000)
         finally:
             peer.PER_MESSAGE = real
-        self.assertEqual(got, RAW[1:])
+        self.assertEqual(got[0], RAW[1:])
 
     def test_outdated_nodes_are_left(self):
         with self.assertRaises(peer.Misbehaved):
@@ -126,6 +130,7 @@ class Follow(unittest.TestCase):
         result = self.run_with(ask(RAW[:-3]), ask(RAW), ask(RAW))
         self.assertEqual((result["added"], result["reorgs"]), (16, []))
         self.assertEqual(result["nodes"], dict(wanted=3, asked=3, answered=3, agreed=3, refused=0))
+        self.assertEqual(len(result["good"]), 3)
         self.assertEqual(self.chain.tail(1)[0][0], 3_707_879)
         # Next run: nothing new, still confirmed. The journal is found again.
         self.assertFalse(self.chain.start())
@@ -139,7 +144,7 @@ class Follow(unittest.TestCase):
         late = bytearray(RAW[113])
         late[100] ^= 1
         for fake in (bytes(bad), bytes(late), RAW[120]):
-            result = self.run_with(lambda *a, fake=fake: [fake])
+            result = self.run_with(lambda *a, fake=fake: ([fake], line()))
             self.assertEqual(result["nodes"], dict(wanted=3, asked=1, answered=0, agreed=0, refused=1))
             self.assertEqual(result["added"], 0)
         self.assertEqual(self.chain.tail(1)[0][0], 3_707_863)
@@ -149,7 +154,7 @@ class Follow(unittest.TestCase):
     def test_silent_nodes_do_not_count(self):
         def silent(*a):
             raise peer.Misbehaved("closed the connection")
-        result = self.run_with(silent, lambda *a: [], ask(RAW))
+        result = self.run_with(silent, lambda *a: ([], line()), ask(RAW))
         self.assertEqual(result["nodes"], dict(wanted=3, asked=3, answered=1, agreed=1, refused=0))
 
     def test_summary_and_comparison(self):
