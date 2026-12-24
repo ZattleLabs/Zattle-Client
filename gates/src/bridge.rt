@@ -17,6 +17,11 @@ pub enum Kind {
     Unified,
     /// 32 bytes, as Solana writes them. Solana addresses have no checksum.
     Solana,
+    /// Starts with 1, 3 or bc1. Everyone can see what it receives.
+    Bitcoin,
+    /// 0x and 40 hex digits, the same on Ethereum, Base, Arbitrum and BNB Chain. Capital letters
+    /// can hold a checksum. It needs Keccak-256 and is not checked here.
+    Ethereum,
 }
 
 /// The bytes that a base58 text stands for, and how many. None if it is no base58 or too long.
@@ -122,6 +127,10 @@ fn bech32(text: &[u8], name: usize) -> Option<u32> {
     Some(sum)
 }
 
+fn hex(c: u8) -> bool {
+    c >= b'0' && c <= b'9' || c >= b'a' && c <= b'f' || c >= b'A' && c <= b'F'
+}
+
 fn starts(text: &[u8], with: &[u8]) -> bool {
     if text.len() < with.len() {
         return false;
@@ -139,8 +148,8 @@ fn starts(text: &[u8], with: &[u8]) -> bool {
 const BECH32: u32 = 1;
 const BECH32M: u32 = 0x2bc8_30a3;
 
-/// The kind of address. `sum` holds the first four bytes of the double SHA-256 of the 22 bytes
-/// that a transparent address starts with. The caller computes it.
+/// The kind of address. `sum` holds the first four bytes of the double SHA-256 of everything
+/// before the last four bytes of a base58 text. The caller computes it.
 pub fn kind(text: &[u8], sum: [u8; 4]) -> Kind {
     let length = text.len();
     if starts(text, b"zs1") {
@@ -152,6 +161,30 @@ pub fn kind(text: &[u8], sum: [u8; 4]) -> Kind {
     // The shortest unified address has 48 bytes.
     if starts(text, b"u1") && length > 50 {
         return if length >= 85 && bech32(text, 1) == Some(BECH32M) { Kind::Unified } else { Kind::Unknown };
+    }
+    if starts(text, b"bc1q") {
+        return if (length == 42 || length == 62) && bech32(text, 2) == Some(BECH32) { Kind::Bitcoin } else { Kind::Unknown };
+    }
+    if starts(text, b"bc1p") {
+        return if length == 62 && bech32(text, 2) == Some(BECH32M) { Kind::Bitcoin } else { Kind::Unknown };
+    }
+    if starts(text, b"0x") {
+        if length != 42 {
+            return Kind::Unknown;
+        }
+        // Nobody holds the key of the zero address.
+        let mut zero = true;
+        let mut at = 2;
+        while at < length {
+            if !hex(text[at]) {
+                return Kind::Unknown;
+            }
+            if text[at] != b'0' {
+                zero = false;
+            }
+            at += 1;
+        }
+        return if zero { Kind::Unknown } else { Kind::Ethereum };
     }
     match base58(text) {
         Some((bytes, 32)) => {
@@ -167,11 +200,17 @@ pub fn kind(text: &[u8], sum: [u8; 4]) -> Kind {
             let same = bytes[22] == sum[0] && bytes[23] == sum[1] && bytes[24] == sum[2] && bytes[25] == sum[3];
             if known && same { Kind::Transparent } else { Kind::Unknown }
         }
+        Some((bytes, 25)) => {
+            let known = bytes[0] == 0x00 || bytes[0] == 0x05;
+            let same = bytes[21] == sum[0] && bytes[22] == sum[1] && bytes[23] == sum[2] && bytes[24] == sum[3];
+            if known && same { Kind::Bitcoin } else { Kind::Unknown }
+        }
         _ => Kind::Unknown,
     }
 }
 
-/// An offer, in the smallest units of each coin. The two values are in millionths of a dollar.
+/// An offer, in small units of each coin: billionths for ETH and BNB, else the smallest there
+/// are. The two values are in millionths of a dollar.
 #[derive(Debug, Clone, Copy)]
 pub struct Offer {
     pub asked: u64,

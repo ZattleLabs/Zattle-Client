@@ -9,7 +9,7 @@ Since the upgrade at block 3,543,405, 60 percent of all transaction fees leave c
 The page does not check the Equihash solution, the transactions or the header hash itself. Our hourly job checks solution and hash for every header, see docs/headers-live.md.
 
 ## Checked bridge
-gates/src/bridge.rt recognises the addresses of Zcash and Solana and notices typos in Zcash addresses. Solana addresses have no checksum, so nobody can notice a typo there. For an offer it checks the amount, the guaranteed minimum and how much value is lost.
+gates/src/bridge.rt recognises the addresses of Zcash, Bitcoin, Solana and of Ethereum with the chains that share its format: Base, Arbitrum and BNB Chain. It notices typos in Zcash and Bitcoin addresses. Solana addresses have no checksum. Ethereum addresses can carry one in their capital letters, which the rule does not check yet. The format also cannot tell Ethereum from Base, so the chain has to be compared by hand. For an offer it checks the amount, the guaranteed minimum and how much value is lost.
 
 Offers come from the 1Click API of NEAR Intents. The addresses that visitors type stay in their browser: the offer is requested with public example addresses. **The rules do not make that service safe.** They only check what it tells us.
 

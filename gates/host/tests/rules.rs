@@ -69,6 +69,12 @@ const SAPLING: &str = "zs1r23clxd5mzfsh79vn6pg0kaytjeq8w4ur23clxd5mzfsh79vn6pg0k
 const UNIFIED: &str = "u10j2s9sy4dmuakf57z58jc5t8yuswega82jpd2hk3q62l6fsphwyjxvmvfwy8skvvvea6dnkl8l9zpjf3m27qsav9y9nlj59hagmjf5xh0xxyqr8lymnmtjn6gzgrn04dr5s0k9k9wuxc2udzjh4llv47zm6jn6ff0j65s54h3m6p0n9ajswrqzpvy8eh4d5pvypyc6rp5m07uwmjp4sr0upca5hl7gr4pxg45m7vlnx5r7va4n6mfyr98twvjrhcyalwhddelnnjrkhcj0wcp5eyas2c2kcadrxyzw28vvv47q74";
 const SOLANA: &str = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
 
+const P2PKH: (&str, [u8; 4]) = ("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", [0xc2, 0x9b, 0x7d, 0x93]);
+const P2SH: (&str, [u8; 4]) = ("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy", [0x81, 0xfc, 0xfc, 0x02]);
+const SEGWIT: &str = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+const TAPROOT: &str = "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0";
+const EVM: &str = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+
 #[test]
 fn addresses_are_recognised() {
     for (text, sum, kind) in [
@@ -80,6 +86,15 @@ fn addresses_are_recognised() {
         (UNIFIED, [0; 4], Kind::Unified),
         (SOLANA, [0; 4], Kind::Solana),
         ("11111111111111111111111111111111", [0; 4], Kind::Unknown),
+        (P2PKH.0, P2PKH.1, Kind::Bitcoin),
+        (P2SH.0, P2SH.1, Kind::Bitcoin),
+        (P2PKH.0, [0; 4], Kind::Unknown),
+        (SEGWIT, [0; 4], Kind::Bitcoin),
+        (TAPROOT, [0; 4], Kind::Bitcoin),
+        (EVM, [0; 4], Kind::Ethereum),
+        (&EVM[..41], [0; 4], Kind::Unknown),
+        ("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA9604g", [0; 4], Kind::Unknown),
+        ("0x0000000000000000000000000000000000000000", [0; 4], Kind::Unknown),
         ("", [0; 4], Kind::Unknown),
         ("u1", [0; 4], Kind::Unknown),
     ] {
@@ -89,7 +104,7 @@ fn addresses_are_recognised() {
 
 #[test]
 fn a_single_typo_is_noticed() {
-    for text in [TEX, SAPLING, UNIFIED] {
+    for text in [TEX, SAPLING, UNIFIED, SEGWIT, TAPROOT] {
         for at in 0..text.len() {
             for c in b"qpzry9x8gf2tvdw0s3jn54khce6mua7l1bio" {
                 let mut b = text.as_bytes().to_vec();
