@@ -244,5 +244,8 @@ pub fn check(height: u32, block: Block, past: &[Block]) -> Answer {
     if height >= 2 && time > median + AHEAD_OF_MEDIAN {
         return Answer::TooLate;
     }
-    if block.bits != bits { Answer::Difficulty(bits) } else { Answer::Fits }
+    if block.bits != bits {
+        return Answer::Difficulty(bits);
+    }
+    Answer::Fits
 }
