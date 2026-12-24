@@ -1,0 +1,248 @@
+#![dialect(Rust)]
+
+//! Which difficulty and time a Zcash mainnet block has to have, given its ancestors.
+//! Zcash protocol specification 7.6 and 7.7.3, with the 25 second spacing from ZIP 218.
+//!
+//! chain/src/rules.rs has the same rules in Rust, on top of a library for 256 bit numbers. This
+//! version shares no code with it, so that each can be tested against the other.
+
+const BLOSSOM: u32 = 653_600;
+const NU7: u32 = 3_543_405;
+/// Block times count by the median of this many ancestors.
+const MEDIAN: usize = 11;
+/// The easiest target on mainnet is 2^243 - 1.
+const LIMIT_BITS: usize = 243;
+const LIMIT: u32 = 0x1f07_ffff;
+const AHEAD_OF_MEDIAN: i64 = 90 * 60;
+
+/// What the rules read from a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Block {
+    pub time: u32,
+    pub bits: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Fits,
+    /// Too few ancestors, or one with an impossible target. Never a pass.
+    Undecided,
+    TooEarly,
+    TooLate,
+    /// The block should have had this difficulty.
+    Difficulty(u32),
+}
+
+/// How many blocks the rule averages over, and the seconds planned for each.
+pub fn window(height: u32) -> usize {
+    if height >= NU7 { 102 } else { 17 }
+}
+
+pub fn spacing(height: u32) -> i64 {
+    if height >= NU7 {
+        25
+    } else if height >= BLOSSOM {
+        75
+    } else {
+        150
+    }
+}
+
+/// How many ancestors the rules for this height read.
+pub fn depth(height: u32) -> usize {
+    let most = window(height) + MEDIAN;
+    if (height as usize) < most { height as usize } else { most }
+}
+
+/// A number below 2^256 in eight digits of 32 bits, the lowest first.
+pub type Wide = [u64; 8];
+
+/// How many bits the number has without leading zeros.
+pub fn length(number: &Wide) -> usize {
+    let mut at = 8;
+    while at > 0 {
+        at -= 1;
+        let mut digit = number[at];
+        if digit != 0 {
+            let mut bits = 32 * at;
+            while digit != 0 {
+                digit /= 2;
+                bits += 1;
+            }
+            return bits;
+        }
+    }
+    0
+}
+
+/// The sum, without anything from 2^256 on.
+pub fn add(a: &Wide, b: &Wide) -> Wide {
+    let mut sum = [0u64; 8];
+    let mut carry = 0;
+    let mut at = 0;
+    while at < 8 {
+        let digit = a[at] + b[at] + carry;
+        sum[at] = digit % (1 << 32);
+        carry = digit >> 32;
+        at += 1;
+    }
+    sum
+}
+
+/// The quotient, rounded down. The divisor has to be from 1 to 2^32 - 1.
+pub fn divide(number: &Wide, divisor: u64) -> Wide {
+    let mut quotient = [0u64; 8];
+    let mut rest = 0;
+    let mut at = 8;
+    while at > 0 {
+        at -= 1;
+        let digit = (rest << 32) + number[at];
+        quotient[at] = digit / divisor;
+        rest = digit % divisor;
+    }
+    quotient
+}
+
+/// The product, without anything from 2^256 on. The factor has to be below 2^31.
+pub fn multiply(number: &Wide, factor: u64) -> Wide {
+    let mut product = [0u64; 8];
+    let mut carry = 0;
+    let mut at = 0;
+    while at < 8 {
+        let digit = number[at] * factor + carry;
+        product[at] = digit % (1 << 32);
+        carry = digit >> 32;
+        at += 1;
+    }
+    product
+}
+
+/// The target that a header's 32 bits stand for. None if it is zero, negative or too easy.
+pub fn target(bits: u32) -> Option<Wide> {
+    let size = (bits >> 24) as usize;
+    let mantissa = u64::from(bits & 0x007f_ffff);
+    if bits & 0x0080_0000 != 0 {
+        return None;
+    }
+    let mut number = [0u64; 8];
+    if size <= 3 {
+        number[0] = mantissa >> (8 * (3 - size));
+    } else {
+        number[0] = mantissa;
+        let shift = 8 * (size - 3);
+        if mantissa == 0 || length(&number) + shift > LIMIT_BITS {
+            return None;
+        }
+        // At most 23 bits moved by at most 31, so two digits are enough.
+        let moved = mantissa << (shift % 32);
+        number[0] = 0;
+        number[shift / 32] = moved % (1 << 32);
+        if moved >> 32 != 0 {
+            number[shift / 32 + 1] = moved >> 32;
+        }
+    }
+    if length(&number) == 0 { None } else { Some(number) }
+}
+
+fn byte(number: &Wide, at: usize) -> u32 {
+    ((number[at / 4] >> (8 * (at % 4))) & 0xff) as u32
+}
+
+/// The 32 bits for a target, rounded down to the three highest bytes. Too easy ones give the limit.
+pub fn compact(number: &Wide) -> u32 {
+    let bits = length(number);
+    if bits > LIMIT_BITS {
+        return LIMIT;
+    }
+    let size = bits / 8 + 1;
+    let mut mantissa = 0;
+    let mut taken = 1;
+    while taken <= 3 {
+        mantissa *= 256;
+        if taken <= size {
+            mantissa += byte(number, size - taken);
+        }
+        taken += 1;
+    }
+    ((size as u32) << 24) + mantissa
+}
+
+/// The middle one of the times of the last eleven of these blocks, or of all if there are fewer.
+/// With an even count it is the later one. `past` must not be empty.
+pub fn median(past: &[Block]) -> i64 {
+    let first = if past.len() > MEDIAN { past.len() - MEDIAN } else { 0 };
+    let count = past.len() - first;
+    // The middle is the time that `count / 2` others come before. Equal times go by position.
+    let mut at = first;
+    while at < past.len() {
+        let mut before = 0;
+        let mut other = first;
+        while other < past.len() {
+            if past[other].time < past[at].time || (past[other].time == past[at].time && other < at) {
+                before += 1;
+            }
+            other += 1;
+        }
+        if before == count / 2 {
+            return i64::from(past[at].time);
+        }
+        at += 1;
+    }
+    // One of them is always in the middle.
+    unreachable!()
+}
+
+/// `ThresholdBits` for a block at this height. The last block in `past` is its parent.
+pub fn expected(height: u32, past: &[Block]) -> Option<u32> {
+    if height == 0 || past.len() < depth(height) {
+        return None;
+    }
+    let blocks = window(height);
+    // Mainnet kept the limit while the window was not full.
+    if height as usize <= blocks {
+        return Some(LIMIT);
+    }
+    let start = past.len() - blocks;
+    // At most 102 targets below 2^243, so the sum fits.
+    let mut sum = [0u64; 8];
+    let mut at = start;
+    while at < past.len() {
+        match target(past[at].bits) {
+            Some(number) => sum = add(&sum, &number),
+            None => return None,
+        }
+        at += 1;
+    }
+    let planned = blocks as i64 * spacing(height);
+    let taken = median(past) - median(&past[past.len() - depth(height)..start]);
+    // A division rounds toward zero, as the specification asks.
+    let damped = planned + (taken - planned) / 4;
+    let (least, most) = (planned * 84 / 100, planned * 132 / 100);
+    let bounded = if damped < least {
+        least
+    } else if damped > most {
+        most
+    } else {
+        damped
+    };
+    let mean = divide(&sum, blocks as u64);
+    Some(compact(&multiply(&divide(&mean, planned as u64), bounded as u64)))
+}
+
+/// Both rules for a block at this height. The last block in `past` is its parent.
+pub fn check(height: u32, block: Block, past: &[Block]) -> Answer {
+    let bits = match expected(height, past) {
+        Some(bits) => bits,
+        None => return Answer::Undecided,
+    };
+    let time = i64::from(block.time);
+    let median = median(past);
+    if time <= median {
+        return Answer::TooEarly;
+    }
+    // Block 1 is exempt: it came almost nine hours after genesis.
+    if height >= 2 && time > median + AHEAD_OF_MEDIAN {
+        return Answer::TooLate;
+    }
+    if block.bits != bits { Answer::Difficulty(bits) } else { Answer::Fits }
+}

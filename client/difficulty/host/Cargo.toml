@@ -1,0 +1,17 @@
+[package]
+name = "difficulty-host"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+description = "Compiles the Rattle sources beside it with stock Rust. Nothing is proved here."
+
+[[bin]]
+name = "difficulty"
+path = "main.rs"
+
+[lib]
+path = "lib.rs"
+
+[dev-dependencies]
+zattle-chain = { path = "../../../chain" }

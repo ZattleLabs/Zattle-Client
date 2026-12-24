@@ -1,0 +1,54 @@
+#![dialect(Rust)]
+
+//! Reads recorded blocks, one `height,time,bits` per line, and checks each one whose ancestors
+//! come before it. Prints how many fit, or the first that does not.
+
+mod rule;
+
+use rule::{Answer, Block};
+use std::io::{self, BufRead};
+use std::process::exit;
+
+fn stop(line: usize, reason: &str) -> ! {
+    println!("line {line}: {reason}");
+    exit(1)
+}
+
+fn main() {
+    let mut past: Vec<Block> = Vec::new();
+    let mut next = 0;
+    let mut fits = 0;
+    let mut context = 0;
+    let mut number = 0;
+    for line in io::stdin().lock().lines() {
+        number += 1;
+        let line = match line {
+            Ok(line) => line,
+            Err(_) => stop(number, "not readable"),
+        };
+        if number == 1 {
+            continue;
+        }
+        let mut fields = line.split(',');
+        let (height, time, bits) = match (fields.next(), fields.next(), fields.next()) {
+            (Some(a), Some(b), Some(c)) => (a.parse::<u32>(), b.parse::<u32>(), u32::from_str_radix(c, 16)),
+            _ => stop(number, "not three fields"),
+        };
+        let (height, block) = match (height, time, bits) {
+            (Ok(height), Ok(time), Ok(bits)) => (height, Block { time, bits }),
+            _ => stop(number, "not a number"),
+        };
+        // A gap starts a new stretch.
+        if height != next {
+            past.clear();
+        }
+        next = height + 1;
+        match rule::check(height, block, &past) {
+            Answer::Fits => fits += 1,
+            Answer::Undecided => context += 1,
+            _ => stop(number, "this block breaks a rule"),
+        }
+        past.push(block);
+    }
+    println!("{fits} blocks fit, {context} only served as context");
+}

@@ -6,3 +6,4 @@ __pycache__/
 /state.tmp
 chain/target/
 blocks/target/
+client/difficulty/host/target/
