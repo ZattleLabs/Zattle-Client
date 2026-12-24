@@ -43,7 +43,19 @@ difficulty.csv holds height, time and compact target of 2,200 mainnet blocks fro
 
 Run ./scripts/chain.sh and compare with verification/chain.log.
 
-Fork tests use synthetic trees without proof of work, because mining competing headers is not possible here. 300 random trees are compared with a slow reference model. No real reorganization has been replayed. Finite tests are not a proof.
+Fork tests use synthetic trees without proof of work, because mining competing headers is not possible here. 300 random trees are compared with a slow reference model.
+
+## Two real reorganizations
+On 2026-12-24 two blocks competed at height 3,710,468 and two at 3,711,057. The public explorer ZecBlock lists both cases: its node saw the losing block first, by less than 0.2 seconds, and switched when the next block arrived. fixtures/reorg-*.hex holds 113 ancestors, the losing header and five headers of the winning branch. headers/stale.py asked public nodes for them the same day. Two nodes had to send the same bytes, and the hashes equal those in the explorer. Both nodes ran Zakura. The Zebra nodes we asked did not send the losing blocks.
+
+chain/tests/reorg.rs replays both cases with proof of work, difficulty and time rules:
+- The rivals have the same parent and the same work, and both are valid headers.
+- With the loser first, the switch undoes one header and applies two.
+- With the winner first, there is no switch, and the tip is the same.
+- If the write of the deciding header is cut, the old branch stays until the header arrives again.
+- A changed deciding header is refused and causes no switch.
+
+Both reorganizations are one block deep. Deeper ones are only covered by the synthetic trees. The replay covers headers, not transactions. Finite tests are not a proof.
 
 ## Open
 - Commitments, transactions, block bodies and every rule about them
