@@ -1,6 +1,7 @@
 rustc 1.89.0 (29483883e 2025-08-04)
 test both_versions_read_targets_alike ... ok
 test recorded_blocks_fit ... ok
+test the_page_gets_the_same_answers ... ok
 test both_versions_agree_on_random_ancestors ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
 2030 blocks fit, 170 only served as context

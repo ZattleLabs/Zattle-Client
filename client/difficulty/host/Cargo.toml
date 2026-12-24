@@ -12,6 +12,7 @@ path = "main.rs"
 
 [lib]
 path = "lib.rs"
+crate-type = ["rlib", "cdylib"]
 
 [dev-dependencies]
 zattle-chain = { path = "../../../chain" }

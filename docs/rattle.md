@@ -14,7 +14,7 @@ scripts/rattle-host.sh removes the line that names the dialect and tests the sam
 - The version in chain/ gives the same answer in 200,000 random cases, with plausible and with hostile ancestors
 - Both versions read 202,560 compact targets alike, among them edge cases of every size
 
-The two versions share no code. The output is in verification/rattle.log.
+The two versions share no code. scripts/wasm.sh compiles the same source to WebAssembly, so that the website can run it. The output is in verification/rattle.log.
 
 ## What is open
 **Nothing is proved.** The tests above say nothing about Rattle's guarantees, and the Rattle compiler has not translated this program yet. scripts/compiler.sh tries to build that compiler from upstream's source on a hosted runner, and scripts/native.sh would then compile and run our programs with it. Even that gives no proof. Memory safety comes from a full Rattle build, and a statement like "no block with the wrong difficulty passes" needs a written contract.

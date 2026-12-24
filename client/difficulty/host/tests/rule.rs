@@ -105,3 +105,24 @@ fn both_versions_agree_on_random_ancestors() {
     }
     assert!(seen.iter().all(|&n| n > 1_000), "{seen:?}");
 }
+
+#[test]
+fn the_page_gets_the_same_answers() {
+    let all = recorded();
+    let past = difficulty_host::past();
+    for h in 3_707_700..3_707_800 {
+        for (i, a) in (h - 113..h).enumerate() {
+            // SAFETY: the buffer has room for 113 ancestors.
+            unsafe {
+                (*past.add(2 * i)).store(all[&a].time, std::sync::atomic::Ordering::Relaxed);
+                (*past.add(2 * i + 1)).store(all[&a].bits, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        let b = all[&h];
+        assert_eq!(difficulty_host::answer(h, 113, b.time, b.bits), 0);
+        assert_eq!(difficulty_host::answer(h, 113, b.time, b.bits ^ 1), 4 << 32 | u64::from(b.bits));
+        assert_eq!(difficulty_host::answer(h, 113, b.time - 7200, b.bits), 2 << 32);
+        assert_eq!(difficulty_host::answer(h, 113, b.time + 7200, b.bits), 3 << 32);
+        assert_eq!(difficulty_host::answer(h, 112, b.time, b.bits), 1 << 32);
+    }
+}
