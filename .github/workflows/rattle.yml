@@ -7,12 +7,36 @@ on:
     paths: ['scripts/compiler.sh', '.github/workflows/rattle.yml']
 permissions:
   contents: read
+concurrency: rattle-compiler
+env:
+  TREE: /home/runner/work/Zattle-Client/rattle
 jobs:
+  # Shows within a minute that saving works with this path.
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: mkdir -p "$TREE" && date > "$TREE/probe"
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ env.TREE }}
+          key: probe-${{ github.run_id }}
+      - run: rm -r "$TREE"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TREE }}
+          key: probe-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - run: test -s "$TREE/probe"
   part1:
     runs-on: ubuntu-24.04
     timeout-minutes: 358
+    needs: probe
+    outputs:
+      code: ${{ steps.build.outputs.code }}
     steps:
       - uses: actions/checkout@v4
+      # The cache action refuses relative paths and only warns. This fails early instead of after hours.
+      - run: mkdir -p "$TREE" && test "$(realpath ../rattle)" = "$TREE"
       - name: Make room
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -20,9 +44,7 @@ jobs:
           df -h / ; free -g
       - uses: actions/cache/restore@v4
         with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
+          path: ${{ env.TREE }}
           key: rattle-stage2-${{ github.run_id }}-1
           restore-keys: rattle-stage2-
       - name: Build
@@ -38,16 +60,32 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
+          path: ${{ env.TREE }}
           key: rattle-stage2-${{ github.run_id }}-1
+      # A second copy, because a cache can be dropped.
+      - if: steps.build.outputs.code == '0'
+        run: tar --zstd -cf ../compiler.tar.zst -C .. rattle && ls -lh ../compiler.tar.zst
+      - if: steps.build.outputs.code == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler
+          path: /home/runner/work/Zattle-Client/compiler.tar.zst
+          compression-level: 0
+      - name: Compile our rules
+        if: steps.build.outputs.code == '0'
+        continue-on-error: true
+        run: timeout 25m ./scripts/native.sh
   part2:
     runs-on: ubuntu-24.04
     timeout-minutes: 358
     needs: part1
+    if: needs.part1.outputs.code != '0'
+    outputs:
+      code: ${{ steps.build.outputs.code }}
     steps:
       - uses: actions/checkout@v4
+      # The cache action refuses relative paths and only warns. This fails early instead of after hours.
+      - run: mkdir -p "$TREE" && test "$(realpath ../rattle)" = "$TREE"
       - name: Make room
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -55,9 +93,7 @@ jobs:
           df -h / ; free -g
       - uses: actions/cache/restore@v4
         with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
+          path: ${{ env.TREE }}
           key: rattle-stage2-${{ github.run_id }}-2
           restore-keys: rattle-stage2-
       - name: Build
@@ -73,77 +109,18 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
+          path: ${{ env.TREE }}
           key: rattle-stage2-${{ github.run_id }}-2
-  part3:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 358
-    needs: part2
-    steps:
-      - uses: actions/checkout@v4
-      - name: Make room
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
-          df -h / ; free -g
-      - uses: actions/cache/restore@v4
+      # A second copy, because a cache can be dropped.
+      - if: steps.build.outputs.code == '0'
+        run: tar --zstd -cf ../compiler.tar.zst -C .. rattle && ls -lh ../compiler.tar.zst
+      - if: steps.build.outputs.code == '0'
+        uses: actions/upload-artifact@v4
         with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
-          key: rattle-stage2-${{ github.run_id }}-3
-          restore-keys: rattle-stage2-
-      - name: Build
-        id: build
-        run: |
-          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          du -sh ../rattle; free -g
-          # Out of time is no failure. The next part goes on.
-          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
-        shell: bash
-      - name: Keep what is done
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
-          key: rattle-stage2-${{ github.run_id }}-3
-  part4:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 358
-    needs: part3
-    steps:
-      - uses: actions/checkout@v4
-      - name: Make room
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
-          df -h / ; free -g
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
-          key: rattle-stage2-${{ github.run_id }}-4
-          restore-keys: rattle-stage2-
-      - name: Build
-        id: build
-        run: |
-          timeout --kill-after=60 330m ./scripts/compiler.sh 2>&1 | tee compiler.log && code=0 || code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          du -sh ../rattle; free -g
-          # Out of time is no failure. The next part goes on.
-          [ "$code" = 0 ] || [ "$code" = 124 ] || [ "$code" = 137 ]
-        shell: bash
-      - name: Keep what is done
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ../rattle
-            ~/.cargo/registry
-          key: rattle-stage2-${{ github.run_id }}-4
+          name: compiler
+          path: /home/runner/work/Zattle-Client/compiler.tar.zst
+          compression-level: 0
+      - name: Compile our rules
+        if: steps.build.outputs.code == '0'
+        continue-on-error: true
+        run: timeout 25m ./scripts/native.sh
