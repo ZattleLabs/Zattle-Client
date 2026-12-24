@@ -1,0 +1,251 @@
+#![dialect(Rust)]
+
+//! What has to be right before anyone sends money across: the address, and the offer.
+//! It checks what we are told. It says nothing about the service that carries out the swap.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// Not an address of a kind we know, or one with a typo.
+    Unknown,
+    /// Starts with t1 or t3. Everyone can see what it receives.
+    Transparent,
+    /// Starts with tex. Transparent, and only for money from transparent addresses.
+    Exchange,
+    /// Starts with zs. Shielded.
+    Sapling,
+    /// Starts with u1. Can hold several receivers, shielded ones among them.
+    Unified,
+    /// 32 bytes, as Solana writes them. Solana addresses have no checksum.
+    Solana,
+    /// Starts with 1, 3 or bc1. Everyone can see what it receives.
+    Bitcoin,
+    /// 0x and 40 hex digits, the same on Ethereum, Base, Arbitrum and BNB Chain. Capital letters
+    /// can hold a checksum. It needs Keccak-256 and is not checked here.
+    Ethereum,
+}
+
+/// The bytes that a base58 text stands for, and how many. None if it is no base58 or too long.
+pub fn base58(text: &[u8]) -> Option<([u8; 40], usize)> {
+    let mut bytes = [0u8; 40];
+    let mut count = 0;
+    let mut at = 0;
+    while at < text.len() {
+        let c = text[at];
+        let digit = match c {
+            b'1'..=b'9' => c - b'1',
+            b'A'..=b'H' => c - b'A' + 9,
+            b'J'..=b'N' => c - b'J' + 17,
+            b'P'..=b'Z' => c - b'P' + 22,
+            b'a'..=b'k' => c - b'a' + 33,
+            b'm'..=b'z' => c - b'm' + 44,
+            _ => return None,
+        };
+        // Lowest byte first while it grows.
+        let mut carry = u32::from(digit);
+        let mut place = 0;
+        while place < count {
+            carry += u32::from(bytes[place]) * 58;
+            bytes[place] = (carry % 256) as u8;
+            carry /= 256;
+            place += 1;
+        }
+        while carry > 0 {
+            if count == 40 {
+                return None;
+            }
+            bytes[count] = (carry % 256) as u8;
+            carry /= 256;
+            count += 1;
+        }
+        at += 1;
+    }
+    // Every leading 1 is a zero byte.
+    let mut zeros = 0;
+    while zeros < text.len() && text[zeros] == b'1' {
+        if count == 40 {
+            return None;
+        }
+        bytes[count] = 0;
+        count += 1;
+        zeros += 1;
+    }
+    let mut flipped = [0u8; 40];
+    let mut place = 0;
+    while place < count {
+        flipped[place] = bytes[count - 1 - place];
+        place += 1;
+    }
+    Some((flipped, count))
+}
+
+fn step(sum: u32, value: u32) -> u32 {
+    let top = sum >> 25;
+    let mut next = ((sum & 0x01ff_ffff) << 5) ^ value;
+    if top & 1 != 0 { next ^= 0x3b6a_57b2; }
+    if top & 2 != 0 { next ^= 0x2650_8e6d; }
+    if top & 4 != 0 { next ^= 0x1ea1_19fa; }
+    if top & 8 != 0 { next ^= 0x3d42_33dd; }
+    if top & 16 != 0 { next ^= 0x2a14_62b3; }
+    next
+}
+
+fn five(c: u8) -> Option<u32> {
+    let letters = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    let mut at = 0;
+    while at < 32 {
+        if letters[at] == c {
+            return Some(at as u32);
+        }
+        at += 1;
+    }
+    None
+}
+
+/// The checksum of a bech32 text whose name has `name` letters: 1 for bech32, 0x2bc830a3 for
+/// bech32m. None if a character does not belong there.
+fn bech32(text: &[u8], name: usize) -> Option<u32> {
+    let mut sum = 1;
+    let mut at = 0;
+    while at < name {
+        sum = step(sum, u32::from(text[at]) >> 5);
+        at += 1;
+    }
+    sum = step(sum, 0);
+    at = 0;
+    while at < name {
+        sum = step(sum, u32::from(text[at]) & 31);
+        at += 1;
+    }
+    at = name + 1;
+    while at < text.len() {
+        match five(text[at]) {
+            Some(value) => sum = step(sum, value),
+            None => return None,
+        }
+        at += 1;
+    }
+    Some(sum)
+}
+
+fn hex(c: u8) -> bool {
+    c >= b'0' && c <= b'9' || c >= b'a' && c <= b'f' || c >= b'A' && c <= b'F'
+}
+
+fn starts(text: &[u8], with: &[u8]) -> bool {
+    if text.len() < with.len() {
+        return false;
+    }
+    let mut at = 0;
+    while at < with.len() {
+        if text[at] != with[at] {
+            return false;
+        }
+        at += 1;
+    }
+    true
+}
+
+const BECH32: u32 = 1;
+const BECH32M: u32 = 0x2bc8_30a3;
+
+/// The kind of address. `sum` holds the first four bytes of the double SHA-256 of everything
+/// before the last four bytes of a base58 text. The caller computes it.
+pub fn kind(text: &[u8], sum: [u8; 4]) -> Kind {
+    let length = text.len();
+    if starts(text, b"zs1") {
+        return if length == 78 && bech32(text, 2) == Some(BECH32) { Kind::Sapling } else { Kind::Unknown };
+    }
+    if starts(text, b"tex1") {
+        return if length == 42 && bech32(text, 3) == Some(BECH32M) { Kind::Exchange } else { Kind::Unknown };
+    }
+    // The shortest unified address has 48 bytes.
+    if starts(text, b"u1") && length > 50 {
+        return if length >= 85 && bech32(text, 1) == Some(BECH32M) { Kind::Unified } else { Kind::Unknown };
+    }
+    if starts(text, b"bc1q") {
+        return if (length == 42 || length == 62) && bech32(text, 2) == Some(BECH32) { Kind::Bitcoin } else { Kind::Unknown };
+    }
+    if starts(text, b"bc1p") {
+        return if length == 62 && bech32(text, 2) == Some(BECH32M) { Kind::Bitcoin } else { Kind::Unknown };
+    }
+    if starts(text, b"0x") {
+        if length != 42 {
+            return Kind::Unknown;
+        }
+        // Nobody holds the key of the zero address.
+        let mut zero = true;
+        let mut at = 2;
+        while at < length {
+            if !hex(text[at]) {
+                return Kind::Unknown;
+            }
+            if text[at] != b'0' {
+                zero = false;
+            }
+            at += 1;
+        }
+        return if zero { Kind::Unknown } else { Kind::Ethereum };
+    }
+    match base58(text) {
+        Some((bytes, 32)) => {
+            if bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0 {
+                // Programs of the system, not of a person.
+                Kind::Unknown
+            } else {
+                Kind::Solana
+            }
+        }
+        Some((bytes, 26)) => {
+            let known = bytes[0] == 0x1c && (bytes[1] == 0xb8 || bytes[1] == 0xbd);
+            let same = bytes[22] == sum[0] && bytes[23] == sum[1] && bytes[24] == sum[2] && bytes[25] == sum[3];
+            if known && same { Kind::Transparent } else { Kind::Unknown }
+        }
+        Some((bytes, 25)) => {
+            let known = bytes[0] == 0x00 || bytes[0] == 0x05;
+            let same = bytes[21] == sum[0] && bytes[22] == sum[1] && bytes[23] == sum[2] && bytes[24] == sum[3];
+            if known && same { Kind::Bitcoin } else { Kind::Unknown }
+        }
+        _ => Kind::Unknown,
+    }
+}
+
+/// An offer, in small units of each coin: billionths for ETH and BNB, else the smallest there
+/// are. The two values are in millionths of a dollar.
+#[derive(Debug, Clone, Copy)]
+pub struct Offer {
+    pub asked: u64,
+    pub amount: u64,
+    pub out: u64,
+    pub least: u64,
+    pub paid: u64,
+    pub got: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deal {
+    Fair,
+    /// It is for another amount than we asked for, or for nothing.
+    Amount,
+    /// The guaranteed minimum is more than one percent below the offer.
+    Least,
+    /// More than three percent of the value is lost.
+    Cost,
+}
+
+/// `percent` of a number, rounded down, without a product that is too large.
+pub fn part(number: u64, percent: u64) -> u64 {
+    number / 100 * percent + number % 100 * percent / 100
+}
+
+pub fn deal(o: Offer) -> Deal {
+    if o.asked == 0 || o.amount != o.asked || o.out == 0 {
+        return Deal::Amount;
+    }
+    if o.least > o.out || o.out - o.least > part(o.out, 1) + 1 {
+        return Deal::Least;
+    }
+    if o.paid == 0 || o.got < o.paid && o.paid - o.got > part(o.paid, 3) {
+        return Deal::Cost;
+    }
+    Deal::Fair
+}

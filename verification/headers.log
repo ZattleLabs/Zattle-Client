@@ -1,27 +1,73 @@
-test_a_forged_state_only_does_harm_to_itself (test_bodies.Bodies.test_a_forged_state_only_does_harm_to_itself) ... ok
-test_a_replaced_block_sends_the_run_back (test_bodies.Bodies.test_a_replaced_block_sends_the_run_back) ... ok
-test_all_blocks_of_a_run (test_bodies.Bodies.test_all_blocks_of_a_run) ... ok
-test_changed_signatures_are_noticed (test_bodies.Bodies.test_changed_signatures_are_noticed) ... ok
-test_missing_blocks_end_the_stretch (test_bodies.Bodies.test_missing_blocks_end_the_stretch) ... ok
-test_open_lines_come_first_then_new_ones (test_bodies.Bodies.test_open_lines_come_first_then_new_ones) ... ok
-test_runs_go_on_from_the_published_record (test_bodies.Bodies.test_runs_go_on_from_the_published_record) ... ok
-test_silently_shortened_answers_are_asked_for_again (test_bodies.Bodies.test_silently_shortened_answers_are_asked_for_again) ... ok
-test_steps_and_limits (test_bodies.Bodies.test_steps_and_limits) ... ok
-test_unasked_blocks_are_refused (test_bodies.Bodies.test_unasked_blocks_are_refused) ... ok
-test_headers_have_to_reach_the_committed_ones (test_bodies.Catchup.test_headers_have_to_reach_the_committed_ones) ... /home/claude/zattle/headers/test_bodies.py:188: ResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>
+test_a_forged_state_only_does_harm_to_itself (test_bodies.Bodies.test_a_forged_state_only_does_harm_to_itself) ... blocks: 3 compared, 2 left
+blocks, next node: Misbehaved block 3685003: Commitment
+blocks: 0 compared, 2 left
+ok
+test_a_replaced_block_sends_the_run_back (test_bodies.Bodies.test_a_replaced_block_sends_the_run_back) ... blocks: 3 compared, 2 left
+blocks: 2 compared, 0 left
+blocks: 0 compared, 0 left
+ok
+test_all_blocks_of_a_run (test_bodies.Bodies.test_all_blocks_of_a_run) ... blocks: 5 compared, 0 left
+blocks: 0 compared, 0 left
+ok
+test_changed_signatures_are_noticed (test_bodies.Bodies.test_changed_signatures_are_noticed) ... blocks, next node: Misbehaved block 3685002: Commitment
+blocks: 2 compared, 3 left
+blocks: 3 compared, 0 left
+blocks, next node: Misbehaved block 3685002: Commitment
+blocks: 5 compared, 0 left
+ok
+test_missing_blocks_end_the_stretch (test_bodies.Bodies.test_missing_blocks_end_the_stretch) ... blocks, next node: Misbehaved does not have the next block
+blocks, next node: Misbehaved does not have the next block
+blocks: 3 compared, 2 left
+ok
+test_open_lines_come_first_then_new_ones (test_bodies.Bodies.test_open_lines_come_first_then_new_ones) ... blocks: 5 compared, 0 left
+blocks, next node: Misbehaved does not have the next block
+blocks: 5 compared, 0 left
+ok
+test_runs_go_on_from_the_published_record (test_bodies.Bodies.test_runs_go_on_from_the_published_record) ... record not read: /tmp/tmp8kw8s6pz/blocks.json FileNotFoundError
+blocks: 5 compared, 0 left
+blocks: 3 compared, 2 left
+blocks: 2 compared, 0 left
+record not read: /tmp/tmp8kw8s6pz/blocks.json JSONDecodeError
+blocks: 5 compared, 0 left
+blocks: 5 compared, 0 left
+ok
+test_silently_shortened_answers_are_asked_for_again (test_bodies.Bodies.test_silently_shortened_answers_are_asked_for_again) ... blocks: 5 compared, 0 left
+ok
+test_steps_and_limits (test_bodies.Bodies.test_steps_and_limits) ... blocks: 2 compared, 3 left
+node unknown: 3 blocks, now at 3685004
+blocks: 3 compared, 0 left
+ok
+test_unasked_blocks_are_refused (test_bodies.Bodies.test_unasked_blocks_are_refused) ... blocks, next node: Misbehaved sent a block nobody asked for
+blocks: 0 compared, 1 left
+ok
+test_headers_have_to_reach_the_committed_ones (test_bodies.Catchup.test_headers_have_to_reach_the_committed_ones) ... /home/claude/zattle/headers/test_bodies.py:188: ResourceWarning: unclosed <socket.socket fd=5, family=1, type=1, proto=0>
   return answers[address], peer.Peer(socket.socketpair()[0])
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
+headers of this node do not reach the committed ones
+/home/claude/zattle/headers/test_bodies.py:188: ResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>
+  return answers[address], peer.Peer(socket.socketpair()[0])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+headers of this node do not reach the committed ones
+headers of this node do not reach the committed ones
 ok
 test_a_foreign_journal_is_refused (test_headers.Follow.test_a_foreign_journal_is_refused) ... ok
 test_a_lying_node_changes_nothing (test_headers.Follow.test_a_lying_node_changes_nothing) ... /home/claude/zattle/headers/test_headers.py:53: ResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>
   return peer.Peer(socket.socketpair()[0])
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
+1 headers, 0 new, refused: line 1: Invalid(HashAboveTarget)
+1 headers, 0 new, refused: line 1: Invalid(HashAboveTarget)
+1 headers, 0 new, refused: line 1: Refused(UnknownParent)
+16 headers, 16 new
 /home/claude/zattle/headers/test_headers.py:152: ResourceWarning: unclosed <socket.socket fd=3, family=1, type=1, proto=0>
   self.assertEqual(self.run_with(ask(RAW))["added"], 16)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_locator (test_headers.Follow.test_locator) ... ok
-test_nodes_extend_and_confirm (test_headers.Follow.test_nodes_extend_and_confirm) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=7, family=1, type=1, proto=0>
+test_nodes_extend_and_confirm (test_headers.Follow.test_nodes_extend_and_confirm) ... 13 headers, 13 new
+13 headers, 3 new
+10 headers, 0 new
+10 headers, 0 new
+/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=7, family=1, type=1, proto=0>
   if method() is not None:
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=5, family=1, type=1, proto=0>
@@ -35,8 +81,12 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_seeds_are_asked_again (test_headers.Follow.test_seeds_are_asked_again) ... ok
-test_silent_nodes_do_not_count (test_headers.Follow.test_silent_nodes_do_not_count) ... ok
-test_summary_and_comparison (test_headers.Follow.test_summary_and_comparison) ... ok
+test_silent_nodes_do_not_count (test_headers.Follow.test_silent_nodes_do_not_count) ... no answer: Misbehaved closed the connection
+no answer: node knows none of our recent headers or is behind
+16 headers, 16 new
+ok
+test_summary_and_comparison (test_headers.Follow.test_summary_and_comparison) ... 16 headers, 16 new
+ok
 test_a_recorded_layout (test_headers.Messages.test_a_recorded_layout) ... ok
 test_hostile_frames (test_headers.Messages.test_hostile_frames) ... ok
 test_malformed_headers_messages (test_headers.Messages.test_malformed_headers_messages) ... ok
@@ -47,11 +97,23 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_long_answers_are_joined (test_headers.Session.test_long_answers_are_joined) ... ok
 test_outdated_nodes_are_left (test_headers.Session.test_outdated_nodes_are_left) ... ok
-test_bad_nodes_do_not_stop_the_walk (test_history.History.test_bad_nodes_do_not_stop_the_walk) ... ok
+test_bad_nodes_do_not_stop_the_walk (test_history.History.test_bad_nodes_do_not_stop_the_walk) ... refused: header 3: Invalid(HashAboveTarget)
+node 1: unknown, height 0 to 2, waiting 0 s, checking 0 s
+refused: header 3: Gap
+node 2: unknown, height 2 to 2, waiting 0 s, checking 0 s
+refused: header 3: Gap
+node 3: unknown, height 2 to 2, waiting 0 s, checking 0 s
+node 4: unknown, height 2 to 10, waiting 0 s, checking 0 s
+ok
 test_checkpoints_are_sorted_and_start_at_genesis (test_history.History.test_checkpoints_are_sorted_and_start_at_genesis) ... ok
-test_reaches_the_target_in_steps (test_history.History.test_reaches_the_target_in_steps) ... ok
+test_reaches_the_target_in_steps (test_history.History.test_reaches_the_target_in_steps) ... node 1: unknown, height 0 to 4, waiting 0 s, checking 0 s
+node 1: unknown, height 4 to 10, waiting 0 s, checking 0 s
+ok
+test_one_node_is_not_enough (test_stale.Stale.test_one_node_is_not_enough) ... ok
+test_two_nodes_agree (test_stale.Stale.test_two_nodes_agree) ... ok
+test_unusable_answers_do_not_count (test_stale.Stale.test_unusable_answers_do_not_count) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 28.046s
+Ran 31 tests in 38.440s
 
 OK

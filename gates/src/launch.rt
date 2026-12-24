@@ -1,0 +1,69 @@
+#![dialect(Rust)]
+
+//! The terms that a coin has to keep to launch with the heartbeat of Zcash.
+//! A design with test amounts. No program uses these rules yet.
+
+/// Shares are in hundredths of a percent.
+pub const WHOLE: u64 = 10_000;
+pub const LEAST_BURN: u64 = 2_000;
+pub const MOST_MAKER: u64 = 2_000;
+/// About 30 days of Zcash blocks, one every 25 seconds.
+pub const LEAST_LOCK: u32 = 103_680;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Terms {
+    pub burn: u64,
+    pub reserve: u64,
+    pub maker: u64,
+    /// For how many Zcash blocks the maker's tokens stay locked.
+    pub lock: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Accepted,
+    /// The three shares are not exactly the whole.
+    Sum,
+    Burn,
+    Maker,
+    Lock,
+}
+
+pub fn check(terms: Terms) -> Answer {
+    if terms.burn > WHOLE || terms.reserve > WHOLE || terms.maker > WHOLE {
+        return Answer::Sum;
+    }
+    if terms.burn + terms.reserve + terms.maker != WHOLE {
+        return Answer::Sum;
+    }
+    if terms.burn < LEAST_BURN {
+        return Answer::Burn;
+    }
+    if terms.maker > MOST_MAKER {
+        return Answer::Maker;
+    }
+    if terms.lock < LEAST_LOCK {
+        return Answer::Lock;
+    }
+    Answer::Accepted
+}
+
+fn portion(fees: u64, share: u64) -> u64 {
+    fees / WHOLE * share + fees % WHOLE * share / WHOLE
+}
+
+/// Fees for burn, reserve and maker. Together they are exactly the fees, and what rounding leaves
+/// over is burned. None if the terms were not accepted.
+pub fn divide(fees: u64, terms: Terms) -> Option<(u64, u64, u64)> {
+    if check(terms) != Answer::Accepted {
+        return None;
+    }
+    let reserve = portion(fees, terms.reserve);
+    let maker = portion(fees, terms.maker);
+    Some((fees - reserve - maker, reserve, maker))
+}
+
+/// Whether tokens locked at one Zcash block are still locked at another.
+pub fn locked(since: u32, now: u32, lock: u32) -> bool {
+    now < since || now - since < lock
+}

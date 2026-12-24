@@ -6,7 +6,7 @@ test equihash_is_really_checked ... ok
 test known_hashes ... ok
 test old_versions_are_rejected ... ok
 test work_is_the_expected_number_of_hashes ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 test height_does_not_wrap ... ok
 test more_work_beats_more_blocks ... ok
 test nothing_replaces_the_trusted_start ... ok
@@ -14,14 +14,20 @@ test random_trees_match_a_naive_model ... ok
 test reorg_lists_both_branches ... ok
 test rules_follow_the_branch_not_the_best_tip ... ok
 test unknown_duplicate_and_deep ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test a_crash_during_the_switch ... ok
+test a_forged_header_does_not_switch ... ok
+test the_loser_first ... ok
+test the_rivals_are_equal ... ok
+test the_winner_first ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
 test any_other_difficulty_is_refused ... ok
 test every_recorded_block_has_the_expected_difficulty_and_time ... ok
 test missing_ancestors_never_pass ... ok
 test random_context_stays_in_range ... ok
 test time_limits_are_exact ... ok
 test upgrades_change_the_rule_at_the_exact_height ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 test a_cut_in_the_last_append_recovers ... ok
 test a_garbled_last_record_is_dropped_but_older_damage_is_reported ... ok
 test a_header_from_the_future_can_come_back_later ... ok
@@ -29,7 +35,7 @@ test a_short_or_broken_start_is_refused ... ok
 test difficulty_is_enforced_on_real_headers ... ok
 test refuses_bad_input_and_stays_usable ... ok
 test restart_keeps_the_tip ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.80s
 test a_changed_state_is_refused ... ok
 test a_state_after_nu7_goes_on ... ok
 test only_mainnet_genesis_starts_a_walk ... ok
@@ -45,3 +51,10 @@ trusted up to 3707863 00000000004690d2627c98009bb7d18ae128d2911c940509bea4d66ab0
 tip    3707878 000000000010a8ae06fed0cddf1219dcb2f9bde96c318b6269043fec78c49d51
 headers 128  work 0x690094580821, trusted start included
 recovered: dropped 795 bytes of an unfinished append
+Replay: mainnet reorganization at 3710468, losing block first
+0000000000f1e0558eb87c30e2db5133c77ce3dc0033891dfef265aa727db3f6 extended
+0000000000a6813d9ad36cc169b7cf52714fee6775b45115dbacb8cbe2676671 side branch
+00000000010d0dfdf2544737bee7b1b3445e102393802ff87e32a9a3baf42654 reorg, undo 1 apply 2
+000000000022be232f3af1f7b2a34cdc9f437a52591828ace95ab4a8d11217c8 extended
+000000000052aeabca4ac2787eab01c8cf1b71f609c02dab49d8c8687b5c5d6d extended
+00000000000a500bcd960907bcaacffd79e0a2bbe14d4362f76a73a59c0ff7a3 extended

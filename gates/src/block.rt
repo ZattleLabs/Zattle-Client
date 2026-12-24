@@ -1,0 +1,46 @@
+#![dialect(Rust)]
+
+//! What a Zcash mainnet block has to show, beyond difficulty and time: enough work, and the reward
+//! that its miner may take.
+
+/// From here on the miner's part of the subsidy and the fees is the one below.
+pub const NU8: u32 = 3_685_000;
+/// The block at which the subsidy halves for the third time, counted in blocks of 25 seconds.
+pub const HALVING: u32 = 6_132_390;
+/// 1.5625 ZEC for 75 seconds, a third of it for each block.
+const SUBSIDY: u64 = 52_083_333;
+const MOST: u64 = 2_100_000_000_000_000;
+
+/// Whether a hash, highest byte first, is at or below the target that 32 bits stand for.
+pub fn meets(hash: &[u8; 32], bits: u32) -> bool {
+    let size = (bits >> 24) as usize;
+    if bits & 0x0080_0000 != 0 || size < 3 || size > 32 {
+        return false;
+    }
+    let mantissa = [(bits >> 16) as u8, (bits >> 8) as u8, bits as u8];
+    let start = 32 - size;
+    let mut at = 0;
+    while at < 32 {
+        let limit = if at >= start && at < start + 3 { mantissa[at - start] } else { 0 };
+        if hash[at] != limit {
+            return hash[at] < limit;
+        }
+        at += 1;
+    }
+    true
+}
+
+/// The part of the fees that leaves circulation: 60 percent, rounded down.
+pub fn removed(fees: u64) -> u64 {
+    fees / 10 * 6 + fees % 10 * 6 / 10
+}
+
+/// What the miner takes: the subsidy without the two funds, and the other 40 percent of the fees.
+/// None outside the heights these numbers are for.
+pub fn reward(height: u32, fees: u64) -> Option<u64> {
+    if height < NU8 || height >= HALVING || fees > MOST {
+        return None;
+    }
+    let funds = SUBSIDY * 8 / 100 + SUBSIDY * 12 / 100;
+    Some(SUBSIDY - funds + (fees - removed(fees)))
+}

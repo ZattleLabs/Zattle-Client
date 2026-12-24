@@ -7,3 +7,5 @@ __pycache__/
 chain/target/
 blocks/target/
 client/difficulty/host/target/
+heartbeat/host/target/
+gates/host/target/
