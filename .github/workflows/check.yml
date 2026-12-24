@@ -22,6 +22,7 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: ./scripts/rattle-host.sh
       - run: ./scripts/heartbeat.sh
+      - run: ./scripts/gates.sh
   observer:
     runs-on: ubuntu-24.04
     steps:

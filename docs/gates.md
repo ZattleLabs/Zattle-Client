@@ -1,0 +1,25 @@
+# Checks before money moves
+Three sets of rules in Rattle, each behind one page of the website. They look at real Zcash blocks and real offers. **Nothing here moves money.** The bridge shows prices without accepting deposits, and the launchpad launches nothing.
+
+## Check a block
+gates/src/block.rt decides whether a block hash shows enough work, and what its miner may take. Together with client/difficulty/src/rule.rt it answers four questions about any recent block: work, difficulty, time and reward.
+
+Since the upgrade at block 3,543,405, 60 percent of all transaction fees leave circulation. The miner gets the other 40. The rule for the reward starts at block 3,685,000 and matches 200 recorded blocks to the last unit.
+
+The page does not check the Equihash solution, the transactions or the header hash itself. Our hourly job checks solution and hash for every header, see docs/headers-live.md.
+
+## Checked bridge
+gates/src/bridge.rt recognises the addresses of Zcash and Solana and notices typos in Zcash addresses. Solana addresses have no checksum, so nobody can notice a typo there. For an offer it checks the amount, the guaranteed minimum and how much value is lost.
+
+Offers come from the 1Click API of NEAR Intents. The addresses that visitors type stay in their browser: the offer is requested with public example addresses. **The rules do not make that service safe.** They only check what it tells us.
+
+## Launch terms
+gates/src/launch.rt holds the terms for coins that would launch with the heartbeat of Zcash: at least 20 percent of the fees are burned, the maker gets at most 20 percent, and the maker's tokens stay locked for at least 103,680 Zcash blocks, about 30 days. Fees are divided without losing a unit. See docs/heartbeat.md for the burn and its open questions.
+
+## What was checked
+scripts/gates.sh tests the sources with stock Rust 1.89 against recorded blocks, known addresses and exact arithmetic. The output is in verification/gates.log. **Nothing is proved**, and the Rattle compiler has not translated these rules.
+
+## What is open
+- Swaps with real money need an independent review and a legal one
+- A Solana program that keeps the launch terms, and an audit of it
+- A safe way to bring Zcash block hashes to Solana

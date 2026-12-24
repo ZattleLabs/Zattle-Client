@@ -1,0 +1,10 @@
+rustc 1.89.0 (29483883e 2025-08-04)
+test accepted_terms_keep_every_unit ... ok
+test addresses_are_recognised ... ok
+test a_single_typo_is_noticed ... ok
+test only_fair_offers_pass ... ok
+test recorded_blocks_show_work_and_the_exact_reward ... ok
+test rewards_stay_within_their_heights ... ok
+test work_is_decided_at_the_exact_target ... ok
+test no_text_makes_the_rules_panic ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s

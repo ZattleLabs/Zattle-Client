@@ -22,6 +22,7 @@ The [M0 experiment](https://github.com/ZattleLabs/Zattle-Client/blob/main/client
 | Header and block requests to nodes | [Thirty-one checks passed under Python](verification/headers.log) |
 | Blocks against headers | [Eleven checks passed under Rust 1.91](verification/blocks.log) |
 | Heartbeat burn rules, a concept | [Six checks passed under Rust](verification/heartbeat.log) |
+| Rules for blocks, addresses, offers and launch terms | [Eight checks passed under Rust](verification/gates.log) |
 | Native compiler | [Memory preflight stopped the build](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/bootstrap.log) |
 | Formal verification | No client properties proved |
 
@@ -48,4 +49,4 @@ The chain state crate needs clippy and network access for its locked dependencie
 Read docs/toolchain.md before building. Run ./scripts/bootstrap.sh in a disposable, trusted environment. This untested target is separate from the host tests. Inspect the complete command output and proof obligations before reporting any verified property.
 
 ## Layout
-client/src/main.rt contains the metadata experiment. client/difficulty/ has the mainnet difficulty and time rules in Rattle, tested with stock Rust and not proved, see docs/rattle.md. tests/metadata.rs supplies executable checks. fixtures/blocks.json records two public Blockchair records. examples/expected.txt is the output oracle. modules/ defines boundaries. chain/ holds the M3 header chain state. headers/ asks public nodes for headers and blocks and feeds them to it. heartbeat/ holds the rules of a [concept](docs/heartbeat.md) for the separate $ZATTLE token. blocks/ compares whole blocks with a header, signatures and proofs included. The companion website's observer does not call this code.
+client/src/main.rt contains the metadata experiment. client/difficulty/ has the mainnet difficulty and time rules in Rattle, tested with stock Rust and not proved, see docs/rattle.md. tests/metadata.rs supplies executable checks. fixtures/blocks.json records two public Blockchair records. examples/expected.txt is the output oracle. modules/ defines boundaries. chain/ holds the M3 header chain state. headers/ asks public nodes for headers and blocks and feeds them to it. gates/ holds the [rules](docs/gates.md) behind the block check, the bridge preview and the launch terms. heartbeat/ holds the rules of a [concept](docs/heartbeat.md) for the separate $ZATTLE token. blocks/ compares whole blocks with a header, signatures and proofs included. The companion website's observer does not call this code.
