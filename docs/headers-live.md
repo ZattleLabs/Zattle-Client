@@ -6,7 +6,7 @@ headers/ connects the M3 chain state to the Zcash network. It opens outbound con
 - Collect addresses from four public DNS seeds, shuffle them and keep one per /16 network
 - Ask one node after the other for everything after a block ten below our tip, until three have answered. If the addresses run out, the seeds are asked again, up to four times and for at most five minutes
 - Hand the raw headers to zattle-chain. It alone decides what is valid
-- Ask the same nodes for the new blocks and compare their transactions, see docs/blocks.md
+- Ask the same nodes for the new blocks and compare every byte with the headers, see docs/blocks.md
 - Compare the result with the hashes the M2 observer sampled from Blockchair
 - Publish a summary without node addresses
 

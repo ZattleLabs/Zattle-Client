@@ -1,0 +1,13 @@
+One-time comparison of all blocks from NU8 to the last committed header, 2026-12-24.
+GitHub Actions run 51564172234. Full record: fixtures/nu8-record.json
+headers linked from 3684999 to 3707879 000000000128de71ee8e7806274b9ae8caea158b78f7152cd47037b6e7c3ace0
+node /Zakura:1.11.0/: 4003 blocks, now at 3689002
+node /Zakura:1.11.0/: 4000 blocks, now at 3693002
+node /Zebra:8.0.1/: 4000 blocks, now at 3697002
+node /Zakura:1.11.0/: 4000 blocks, now at 3701002
+node /Zakura:1.11.0/: 4000 blocks, now at 3705002
+blocks, next node: Misbehaved does not have the next block
+node /Zebra:8.0.1/: 1578 blocks, now at 3706580
+node /Zakura:1.11.0/: 1299 blocks, now at 3707879
+blocks: 22880 compared, 0 left
+{"first": 3685000, "last": 3707879, "checked": 22880, "covered": 22879, "skipped": 0, "transactions": 58733, "bytes": 282476481, "versions": {"5": 19107, "6": 21100, "7": 18526}, "added": 22880, "behind": 0}

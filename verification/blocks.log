@@ -4,4 +4,11 @@ test other_transactions_are_refused ... ok
 test recorded_blocks_fit_their_headers ... ok
 test wrong_place_or_length_is_refused ... ok
 test every_byte_counts_only_up_to_format_4 ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+test a_changed_history_is_noticed_at_the_next_block ... ok
+test a_wrong_start_does_not_get_past_the_second_block ... ok
+test blocks_have_to_follow_each_other ... ok
+test damaged_states_are_not_read ... ok
+test headers_cover_signatures_from_the_second_block_on ... ok
+test every_byte_counts ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s

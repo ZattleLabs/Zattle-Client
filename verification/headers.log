@@ -1,9 +1,19 @@
-test_a_node_with_wrong_transactions_is_left (test_bodies.Bodies.test_a_node_with_wrong_transactions_is_left) ... ok
+test_a_forged_state_only_does_harm_to_itself (test_bodies.Bodies.test_a_forged_state_only_does_harm_to_itself) ... ok
+test_a_replaced_block_sends_the_run_back (test_bodies.Bodies.test_a_replaced_block_sends_the_run_back) ... ok
 test_all_blocks_of_a_run (test_bodies.Bodies.test_all_blocks_of_a_run) ... ok
+test_changed_signatures_are_noticed (test_bodies.Bodies.test_changed_signatures_are_noticed) ... ok
 test_missing_blocks_end_the_stretch (test_bodies.Bodies.test_missing_blocks_end_the_stretch) ... ok
 test_open_lines_come_first_then_new_ones (test_bodies.Bodies.test_open_lines_come_first_then_new_ones) ... ok
-test_plan (test_bodies.Bodies.test_plan) ... ok
+test_silently_shortened_answers_are_asked_for_again (test_bodies.Bodies.test_silently_shortened_answers_are_asked_for_again) ... ok
+test_steps_and_limits (test_bodies.Bodies.test_steps_and_limits) ... ok
 test_unasked_blocks_are_refused (test_bodies.Bodies.test_unasked_blocks_are_refused) ... ok
+test_headers_have_to_reach_the_committed_ones (test_bodies.Catchup.test_headers_have_to_reach_the_committed_ones) ... /home/claude/zattle/headers/test_bodies.py:164: ResourceWarning: unclosed <socket.socket fd=5, family=1, type=1, proto=0>
+  return answers[address], peer.Peer(socket.socketpair()[0])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/claude/zattle/headers/test_bodies.py:164: ResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>
+  return answers[address], peer.Peer(socket.socketpair()[0])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
 test_a_foreign_journal_is_refused (test_headers.Follow.test_a_foreign_journal_is_refused) ... ok
 test_a_lying_node_changes_nothing (test_headers.Follow.test_a_lying_node_changes_nothing) ... /home/claude/zattle/headers/test_headers.py:53: ResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>
   return peer.Peer(socket.socketpair()[0])
@@ -44,6 +54,6 @@ test_checkpoints_are_sorted_and_start_at_genesis (test_history.History.test_chec
 test_reaches_the_target_in_steps (test_history.History.test_reaches_the_target_in_steps) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 17.500s
+Ran 27 tests in 24.601s
 
 OK
