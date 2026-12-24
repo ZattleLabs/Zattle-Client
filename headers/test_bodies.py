@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import socket
 import struct
+import tempfile
 import threading
 import unittest
 
@@ -135,6 +136,29 @@ class Bodies(unittest.TestCase):
         text = forged["states"][0]["peaks"][peak]
         forged["states"][0]["peaks"][peak] = text[:20] + ("0" if text[20] != "0" else "1") + text[21:]
         self.assertEqual(numbers(run(forged, [ALL]))[3], 0)
+
+    def test_runs_go_on_from_the_published_record(self):
+        class Chain:
+            def tail(self, n):
+                return CHAIN[:n]
+        real = follow.RECORD
+        with tempfile.TemporaryDirectory() as tmp:
+            published, follow.RECORD = Path(tmp, "blocks.json"), Path(tmp, "committed.json")
+            try:
+                follow.RECORD.write_text(json.dumps(EMPTY))
+                go = lambda: follow.blocks(Chain(), BINARY, published, [node(ALL)])
+                self.assertEqual(numbers(go())[3], 5)
+                half = run(EMPTY, [ALL], most=3)
+                published.write_text(json.dumps(half))
+                self.assertEqual(numbers(go()), (5, 5, 4, 2, 0))
+                # Damaged, or on another chain: back to the committed one.
+                published.write_text("{")
+                self.assertEqual(numbers(go())[3], 5)
+                half["states"] = [{**half["states"][0], "hash": "0" * 64}]
+                published.write_text(json.dumps(half))
+                self.assertEqual(numbers(go())[3], 5)
+            finally:
+                follow.RECORD = real
 
     def test_open_lines_come_first_then_new_ones(self):
         called = []
