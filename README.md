@@ -4,7 +4,7 @@
 
 ## What we’re testing
 
-**M3 · Header chain state** — [Scope and open rules](docs/chain-state.md) · [Source](chain/src) · [Log](verification/chain.log). A Rust host experiment checks hash, target and Equihash of real mainnet headers, links them by parent hash, recomputes the required difficulty and time limits, follows forks and survives an interrupted write. A [scheduled job](docs/headers-live.md) asks public Zcash nodes for new headers and runs them through these checks. All headers before that, back to genesis, were [checked once](docs/history.md). Transactions and network upgrades remain open. This is not a node.
+**M3 · Header chain state** — [Scope and open rules](docs/chain-state.md) · [Source](chain/src) · [Log](verification/chain.log). A Rust host experiment checks hash, target and Equihash of real mainnet headers, links them by parent hash, recomputes the required difficulty and time limits, follows forks and survives an interrupted write. A [scheduled job](docs/headers-live.md) asks public Zcash nodes for new headers and runs them through these checks. All headers before that, back to genesis, were [checked once](docs/history.md). The job also [compares the transactions of new blocks](docs/blocks.md) with their headers. It does not validate them. Transactions and network upgrades remain open. This is not a node.
 
 **M2 · Public block observer** — [Sampling and recovery](docs/observer.md) · [Workflow runs](https://github.com/ZattleLabs/Zattle-Client/actions/workflows/observer.yml) · [Dashboard](https://zattle.vercel.app/network)
  
@@ -19,7 +19,8 @@ The [M0 experiment](https://github.com/ZattleLabs/Zattle-Client/blob/main/client
 | Public metadata | [Two recorded blocks](https://github.com/ZattleLabs/Zattle-Client/blob/main/fixtures/blocks.json) |
 | Host tests | [Ten checks passed under Rust](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/rust.log) |
 | Chain state tests | [Thirty-two checks passed under Rust](verification/chain.log) |
-| Header requests to nodes | [Sixteen checks passed under Python](verification/headers.log) |
+| Header and block requests to nodes | [Twenty-two checks passed under Python](verification/headers.log) |
+| Blocks against headers | [Five checks passed under Rust 1.91](verification/blocks.log) |
 | Native compiler | [Memory preflight stopped the build](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/bootstrap.log) |
 | Formal verification | No client properties proved |
 
@@ -39,10 +40,11 @@ The chain state crate needs clippy and network access for its locked dependencie
 
     rustup toolchain install 1.89.0 --profile minimal --component clippy
     ./scripts/chain.sh
+    (cd blocks && cargo build --locked)
     python3 -m unittest discover -s headers
 
 ## Native experiment
 Read docs/toolchain.md before building. Run ./scripts/bootstrap.sh in a disposable, trusted environment. This untested target is separate from the host tests. Inspect the complete command output and proof obligations before reporting any verified property.
 
 ## Layout
-client/src/main.rt contains the metadata experiment. tests/metadata.rs supplies executable checks. fixtures/blocks.json records two public Blockchair records. examples/expected.txt is the output oracle. modules/ defines boundaries. chain/ holds the M3 header chain state. headers/ asks public nodes for headers and feeds them to it. The companion website's observer does not call this code.
+client/src/main.rt contains the metadata experiment. tests/metadata.rs supplies executable checks. fixtures/blocks.json records two public Blockchair records. examples/expected.txt is the output oracle. modules/ defines boundaries. chain/ holds the M3 header chain state. headers/ asks public nodes for headers and blocks and feeds them to it. blocks/ compares transactions with a header. The companion website's observer does not call this code.

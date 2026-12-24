@@ -1,7 +1,13 @@
+test_a_node_with_wrong_transactions_is_left (test_bodies.Bodies.test_a_node_with_wrong_transactions_is_left) ... ok
+test_all_blocks_of_a_run (test_bodies.Bodies.test_all_blocks_of_a_run) ... ok
+test_missing_blocks_end_the_stretch (test_bodies.Bodies.test_missing_blocks_end_the_stretch) ... ok
+test_plan (test_bodies.Bodies.test_plan) ... ok
+test_unasked_blocks_are_refused (test_bodies.Bodies.test_unasked_blocks_are_refused) ... ok
 test_a_foreign_journal_is_refused (test_headers.Follow.test_a_foreign_journal_is_refused) ... ok
 test_a_lying_node_changes_nothing (test_headers.Follow.test_a_lying_node_changes_nothing) ... ok
 test_locator (test_headers.Follow.test_locator) ... ok
 test_nodes_extend_and_confirm (test_headers.Follow.test_nodes_extend_and_confirm) ... ok
+test_seeds_are_asked_again (test_headers.Follow.test_seeds_are_asked_again) ... ok
 test_silent_nodes_do_not_count (test_headers.Follow.test_silent_nodes_do_not_count) ... ok
 test_summary_and_comparison (test_headers.Follow.test_summary_and_comparison) ... ok
 test_a_recorded_layout (test_headers.Messages.test_a_recorded_layout) ... ok
@@ -16,6 +22,6 @@ test_checkpoints_are_sorted_and_start_at_genesis (test_history.History.test_chec
 test_reaches_the_target_in_steps (test_history.History.test_reaches_the_target_in_steps) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 14.896s
+Ran 22 tests in 15.538s
 
 OK

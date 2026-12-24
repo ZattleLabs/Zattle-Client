@@ -1,1 +1,1 @@
-Run ./scripts/check.sh, ./scripts/chain.sh python3 -m unittest discover -s observer and python3 -m unittest discover -s headers. Include an input fixture, expected result and limitations with each change. Keep host tests separate from native proofs.
+Run ./scripts/check.sh, ./scripts/chain.sh python3 -m unittest discover -s observer and python3 -m unittest discover -s headers. The last one needs both built programs, chain/ and blocks/. Include an input fixture, expected result and limitations with each change. Keep host tests separate from native proofs.
