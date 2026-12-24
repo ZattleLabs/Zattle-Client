@@ -19,8 +19,8 @@ The [M0 experiment](https://github.com/ZattleLabs/Zattle-Client/blob/main/client
 | Public metadata | [Two recorded blocks](https://github.com/ZattleLabs/Zattle-Client/blob/main/fixtures/blocks.json) |
 | Host tests | [Ten checks passed under Rust](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/rust.log) |
 | Chain state tests | [Thirty-two checks passed under Rust](verification/chain.log) |
-| Header and block requests to nodes | [Twenty-three checks passed under Python](verification/headers.log) |
-| Blocks against headers | [Five checks passed under Rust 1.91](verification/blocks.log) |
+| Header and block requests to nodes | [Twenty-eight checks passed under Python](verification/headers.log) |
+| Blocks against headers | [Eleven checks passed under Rust 1.91](verification/blocks.log) |
 | Native compiler | [Memory preflight stopped the build](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/bootstrap.log) |
 | Formal verification | No client properties proved |
 
