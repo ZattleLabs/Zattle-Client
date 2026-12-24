@@ -9,3 +9,4 @@ publish = false
 # Apart from chain/, because this pulls in the whole Zcash protocol library.
 [dependencies]
 zebra-chain = "=20.0.0"
+serde_json = "1"

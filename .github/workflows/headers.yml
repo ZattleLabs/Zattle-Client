@@ -40,12 +40,16 @@ jobs:
           path: ~/journal
           key: journal-v2-${{ env.HOUR }}
           restore-keys: journal-v2-
-      - name: Read the published summary
-        run: git fetch --depth=1 origin refs/heads/chain-data && git show FETCH_HEAD:headers.json > "$RUNNER_TEMP/headers.json" || rm -f "$RUNNER_TEMP/headers.json"
+      - name: Read the published results
+        run: |
+          git fetch --depth=1 origin refs/heads/chain-data || exit 0
+          for file in headers.json blocks.json; do
+            git show "FETCH_HEAD:$file" > "$RUNNER_TEMP/$file" || rm -f "$RUNNER_TEMP/$file"
+          done
       - name: Ask public nodes and check their headers and blocks
         run: |
           mkdir -p ~/journal
-          python3 headers/follow.py ~/zattle-chain ~/zattle-blocks ~/journal/headers "$RUNNER_TEMP/headers.json"
+          python3 headers/follow.py ~/zattle-chain ~/zattle-blocks ~/journal/headers "$RUNNER_TEMP/headers.json" "$RUNNER_TEMP/blocks.json"
       - name: Publish the summary
         if: github.ref == 'refs/heads/main'
         run: |
@@ -56,7 +60,7 @@ jobs:
           else
             git switch --orphan chain-data
           fi
-          cp "$RUNNER_TEMP/headers.json" headers.json
-          git add -f headers.json
+          cp "$RUNNER_TEMP/headers.json" "$RUNNER_TEMP/blocks.json" .
+          git add -f headers.json blocks.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record checked mainnet headers and blocks'
           git push origin HEAD:refs/heads/chain-data

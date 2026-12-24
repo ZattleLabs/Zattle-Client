@@ -1,0 +1,23 @@
+name: Blocks since the last upgrade
+# Started by hand, once per network upgrade. The record it prints is then committed as a fixture.
+on:
+  workflow_dispatch:
+  push:
+    branches: [m3-signatures]
+    paths: ['headers/catchup.py']
+permissions:
+  contents: read
+jobs:
+  catchup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          rustup toolchain install 1.91.0 --profile minimal
+          cd blocks && cargo build --locked --release
+      - run: python3 headers/catchup.py blocks/target/release/zattle-blocks record.json 2>&1 | tee result.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        run: |
+          echo "--- record"
+          cat record.json || true

@@ -3,7 +3,11 @@
 //! Parsing, transaction IDs and the Merkle tree come from zebra-chain. This crate only compares.
 //! It does not decide whether a transaction is valid: no signatures, no proofs, no amounts, no
 //! double spends.
+pub mod commitment;
+
+use commitment::{Cover, State};
 use std::collections::{BTreeMap, HashSet};
+use std::sync::Arc;
 use zebra_chain::block::{self, merkle, Block, Height};
 use zebra_chain::parameters::Network;
 use zebra_chain::serialization::ZcashDeserialize;
@@ -23,6 +27,10 @@ pub enum Refused {
     Duplicate,
     /// A transaction made for another network upgrade.
     OtherUpgrade,
+    /// Does not follow the block the state ends with.
+    NotNext,
+    /// Signatures, proofs or the history are not the ones the header commits to.
+    Commitment,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -39,6 +47,21 @@ impl Body {
 
 /// `hash` in wire order, as chain/ reports it for `height`.
 pub fn check(height: u32, hash: [u8; 32], raw: &[u8]) -> Result<Body, Refused> {
+    parse(height, hash, raw).map(|(_, body)| body)
+}
+
+/// [`check`], and the commitment to signatures and proofs as well. Moves `state` one block on.
+pub fn check_all(
+    height: u32,
+    hash: [u8; 32],
+    raw: &[u8],
+    state: &mut State,
+) -> Result<(Body, Cover), Refused> {
+    let (block, body) = parse(height, hash, raw)?;
+    Ok((body, state.next(&Arc::new(block))?))
+}
+
+fn parse(height: u32, hash: [u8; 32], raw: &[u8]) -> Result<(Block, Body), Refused> {
     let mut rest = raw;
     let block = Block::zcash_deserialize(&mut rest).map_err(|_| Refused::Malformed)?;
     if !rest.is_empty() {
@@ -64,8 +87,6 @@ pub fn check(height: u32, hash: [u8; 32], raw: &[u8]) -> Result<Body, Refused> {
     for t in &block.transactions {
         *versions.entry(t.version()).or_default() += 1;
     }
-    Ok(Body {
-        bytes: raw.len(),
-        versions,
-    })
+    let bytes = raw.len();
+    Ok((block, Body { bytes, versions }))
 }

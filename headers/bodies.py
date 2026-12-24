@@ -1,42 +1,47 @@
-"""Fetches the blocks behind checked headers and lets zattle-blocks compare them.
+"""Fetches the blocks behind checked headers and lets zattle-blocks compare them, transactions,
+signatures and proofs included.
 
-The question is only whether the transactions belong to the header. Nobody checks here whether
-they are valid.
+The question is only whether every byte belongs to the header. Nobody checks here whether a
+transaction is valid.
+
+A record holds the counters and the states of zattle-blocks after the last few runs. It can be
+taken from anywhere: a wrong state makes good blocks fail, it never lets a bad one pass.
 """
 from collections import Counter
+import json
+from pathlib import Path
 import struct
 import subprocess
 import tempfile
 
 import peer
 
-FIRST_RUN = 100   # blocks taken when there is no earlier result
-PER_RUN = 250     # most blocks per run. Older ones are left out and counted as skipped
+PER_RUN = 600   # most blocks per run, the oldest first
+KEEP = 8        # states to go back to when a reorganization replaced the newest one
 
 
-def compare(binary, blocks):
-    """`blocks` holds (height, hash in wire order, raw). Returns one (bytes, versions) per fitting
-    block and the refusal that ended the list, if any."""
-    with tempfile.NamedTemporaryFile() as file:
-        for height, digest, raw in blocks:
-            file.write(struct.pack("<I", height) + digest + struct.pack("<I", len(raw)) + raw)
-        file.flush()
-        done = subprocess.run([binary, file.name], capture_output=True, text=True)
+def compare(binary, state, blocks):
+    """`blocks` holds (height, hash in wire order, raw). Returns one (bytes, covered, versions) per
+    fitting block, the refusal that ended the list, if any, and the state after the last good one."""
+    with tempfile.TemporaryDirectory() as tmp:
+        file, old, new = (Path(tmp, name) for name in ("blocks", "old", "new"))
+        file.write_bytes(b"".join(struct.pack("<I", height) + digest + struct.pack("<I", len(raw)) + raw
+                                  for height, digest, raw in blocks))
+        old.write_text(json.dumps(state))
+        done = subprocess.run([binary, file, old, new], capture_output=True, text=True)
+        after = json.loads(new.read_text()) if new.exists() else state
     out = []
     for line in done.stdout.splitlines():
-        _, size, *versions = line.split()
-        out.append((int(size), Counter({v: int(n) for v, n in (x.split("=") for x in versions)})))
-    return out, done.stderr.strip() if done.returncode else None
+        _, size, cover, *versions = line.split()
+        out.append((int(size), cover == "all", Counter({v: int(n) for v, n in (x.split("=") for x in versions)})))
+    return out, done.stderr.strip() if done.returncode else None, after
 
 
-def plan(old, rows, reorgs):
-    """Heights still to check, oldest first, and how many are left out for good."""
-    if not old:
-        return sorted(rows[:FIRST_RUN]), 0
-    # Blocks that a reorganization replaced are checked again.
-    last = old["last"] - max((r["undo"] for r in reorgs), default=0)
-    todo = sorted(r for r in rows if r[0] > last)
-    return todo[-PER_RUN:], max(0, rows[0][0] - last - min(len(todo), PER_RUN))
+def usable(record, rows):
+    """States that end on our best chain, newest first."""
+    best = {h: digest for h, digest, _ in rows}
+    states = [s for s in record["states"] if best.get(s["height"]) == s["hash"]]
+    return sorted(states, key=lambda s: -s["height"])
 
 
 def lines(open_, addresses, connect):
@@ -49,23 +54,25 @@ def lines(open_, addresses, connect):
             continue
 
 
-def follow(binary, old, rows, reorgs, nodes):
-    """`rows` is the best chain as (height, hash, time), newest first."""
-    todo, skipped = plan(old, rows, reorgs)
-    result = dict(old or dict(first=todo[0][0], last=todo[0][0] - 1, checked=0, transactions=0, bytes=0,
-                              skipped=0, versions={}))
-    versions, before = Counter(result["versions"]), result["checked"]
-    if skipped and todo:
-        result["skipped"] += skipped
-        result["last"] = todo[0][0] - 1
+def follow(binary, record, rows, nodes, most=PER_RUN, per_node=None):
+    """Goes on where the record ends. `rows` is the best chain as (height, hash, time), in any
+    order, and has to reach back to one of the states. Returns the new record."""
+    states = usable(record, rows)
+    if not states:
+        raise RuntimeError("no state ends on our chain")
+    state = states[0]
+    every = sorted(r for r in rows if r[0] > state["height"])
+    todo, before = every[:most], len(every)
+    result = dict(record["blocks"])
+    versions = Counter(result["versions"])
     for node in nodes if todo else ():
-        node.extend(120)
+        taken = 0
         with node.sock:
             try:
-                while todo:
+                while todo and (per_node is None or taken < per_node):
+                    node.extend(120)
                     wave = [(h, bytes.fromhex(d)[::-1]) for h, d, _ in todo[:peer.PER_REQUEST]]
                     got = node.blocks([d for _, d in wave])
-                    # Only an unbroken stretch counts, so that `last` means every block up to it.
                     ready = []
                     for h, d in wave:
                         if d not in got:
@@ -73,21 +80,31 @@ def follow(binary, old, rows, reorgs, nodes):
                         ready.append((h, d, got[d]))
                     if not ready:
                         raise peer.Misbehaved("does not have the next block")
-                    fine, error = compare(binary, ready)
-                    for size, found in fine:
-                        result["checked"] += 1
-                        result["bytes"] += size
-                        result["transactions"] += found.total()
-                        versions += found
-                        result["last"] = todo.pop(0)[0]
+                    fine, error, state = compare(binary, state, ready)
+                    for size, covered, found in fine:
+                        height = todo.pop(0)[0]
+                        before -= 1
+                        taken += 1
+                        # After a reorganization some heights come a second time.
+                        if height > result["last"]:
+                            result["last"] = height
+                            result["checked"] += 1
+                            result["covered"] += covered
+                            result["bytes"] += size
+                            result["transactions"] += found.total()
+                            versions += found
                     if error:
                         raise peer.Misbehaved(error)
             except (OSError, peer.Misbehaved) as e:
-                print("blocks, next node:", type(e).__name__, e if isinstance(e, peer.Misbehaved) else "")
+                print("blocks, next node:", type(e).__name__, e if isinstance(e, peer.Misbehaved) else "", flush=True)
+        if per_node:
+            print(f"node {node.agent or 'unknown'}: {taken} blocks, now at {state['height']}", flush=True)
         if not todo:
             break
     result["versions"] = dict(sorted(versions.items()))
-    result["added"] = result["checked"] - before
-    result["behind"] = len(todo)
-    print(f"blocks: {result['added']} compared, {len(todo)} left")
-    return result
+    result["added"] = result["checked"] - record["blocks"]["checked"]
+    result["behind"] = before
+    print(f"blocks: {result['added']} compared, {before} left")
+    if state["height"] != states[0]["height"]:
+        states.insert(0, state)
+    return dict(blocks=result, states=states[:KEEP])

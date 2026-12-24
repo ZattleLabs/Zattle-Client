@@ -1,6 +1,6 @@
 """Follows the mainnet header chain: public nodes in, checked journal and a summary out.
 
-    python3 headers/follow.py <zattle-chain> <zattle-blocks> <journal> <summary.json>
+    python3 headers/follow.py <zattle-chain> <zattle-blocks> <journal> <summary.json> <record.json>
 """
 import json
 import os
@@ -19,6 +19,7 @@ import peer
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "fixtures" / "chain-recent.hex"
 FIRST, TRUSTED = 3_707_751, 113
+RECORD = ROOT / "fixtures" / "nu8-record.json"
 OBSERVER = "https://raw.githubusercontent.com/ZattleLabs/Zattle-Client/refs/heads/observer-data/state.json"
 WANTED = 3      # nodes that have to answer before the run ends
 ATTEMPTS = 200  # nodes tried at most
@@ -145,6 +146,12 @@ def sample():
         return json.loads(r.read(1_000_000))
 
 
+def replace(path, text):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
 def summary(chain, old, result, compared, blocks, now):
     rows = chain.tail(20)
     height, digest, stamp = rows[0]
@@ -160,7 +167,27 @@ def summary(chain, old, result, compared, blocks, now):
     )
 
 
-def main(binary, checker, journal, out):
+def read(record, tip):
+    """The published record, or the committed one if it is missing or unusable."""
+    for file in (record, RECORD):
+        try:
+            found = json.loads(Path(file).read_text())
+            back = tip - min(s["height"] for s in found["states"]) + 1
+            yield found, back
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print("record not read:", file, type(e).__name__)
+
+
+def blocks(chain, checker, record, nodes):
+    tip = chain.tail(1)[0][0]
+    for found, back in read(record, tip):
+        rows = chain.tail(back)
+        if bodies.usable(found, rows):
+            return bodies.follow(checker, found, rows, nodes)
+    raise RuntimeError("no usable record")
+
+
+def main(binary, checker, journal, out, record):
     now, out = int(time.time()), Path(out)
     old = json.loads(out.read_text()) if out.exists() else {}
     chain = Chain(binary, journal)
@@ -175,12 +202,10 @@ def main(binary, checker, journal, out):
     except (OSError, ValueError, KeyError, TypeError) as e:
         print("no comparison:", type(e).__name__)
         compared = None
-    blocks = bodies.follow(checker, old.get("blocks"), chain.tail(1001), result["reorgs"],
-                           bodies.lines(result["good"], more, peer.connect))
-    text = json.dumps(summary(chain, old, result, compared, blocks, now), indent=2) + "\n"
-    tmp = out.with_suffix(".tmp")
-    tmp.write_text(text)
-    os.replace(tmp, out)
+    compared_blocks = blocks(chain, checker, record, bodies.lines(result["good"], more, peer.connect))
+    text = json.dumps(summary(chain, old, result, compared, compared_blocks["blocks"], now), indent=2) + "\n"
+    replace(Path(record), json.dumps(compared_blocks, indent=1) + "\n")
+    replace(out, text)
     print(text)
 
 
