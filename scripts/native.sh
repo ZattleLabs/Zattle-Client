@@ -23,3 +23,7 @@ build/zattle/height/height | tee /tmp/height.out
 diff -u "$here/examples/expected.txt" /tmp/height.out
 build/zattle/difficulty/difficulty < "$here/fixtures/difficulty.csv" | tee /tmp/difficulty.out
 echo "2030 blocks fit, 170 only served as context" | diff -u - /tmp/difficulty.out
+build heartbeat heartbeat
+build/zattle/heartbeat/heartbeat < "$here/fixtures/heartbeat.csv" > /tmp/heartbeat.out
+diff -u "$here/fixtures/heartbeat.expected" /tmp/heartbeat.out
+echo "heartbeat: $(wc -l < /tmp/heartbeat.out) answers as expected"

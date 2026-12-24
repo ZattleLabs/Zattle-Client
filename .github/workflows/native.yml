@@ -1,0 +1,25 @@
+name: Rattle programs
+# Compiles our programs with the finished compiler that rattle.yml has kept.
+on:
+  workflow_dispatch:
+  push:
+    branches: [m3-rattle]
+    paths: ['scripts/native.sh', '.github/workflows/native.yml', 'client/src/**', 'client/difficulty/src/**', 'heartbeat/src/**', 'fixtures/**']
+permissions:
+  contents: read
+concurrency: rattle-programs
+env:
+  TREE: /home/runner/work/Zattle-Client/rattle
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TREE }}
+          key: rattle-stage2-none
+          restore-keys: rattle-stage2-
+          fail-on-cache-miss: true
+      - run: ./scripts/native.sh

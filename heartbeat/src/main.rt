@@ -1,0 +1,56 @@
+#![dialect(Rust)]
+
+//! Reads one case per line, `rule,number,...`, and prints what the rule answers.
+//! The cases and the answers they should get come from scripts/heartbeat-cases.py.
+
+mod rule;
+
+use rule::{Beat, Vault};
+use std::io::{self, BufRead};
+use std::process::exit;
+
+fn stop(line: usize, reason: &str) -> ! {
+    println!("line {line}: {reason}");
+    exit(1)
+}
+
+fn main() {
+    let mut number = 0;
+    for line in io::stdin().lock().lines() {
+        number += 1;
+        let line = match line {
+            Ok(line) => line,
+            Err(_) => stop(number, "not readable"),
+        };
+        let mut fields = line.split(',');
+        let name = match fields.next() {
+            Some(name) => name,
+            None => stop(number, "empty"),
+        };
+        let mut n: Vec<u64> = Vec::new();
+        for field in fields {
+            match field.parse::<u64>() {
+                Ok(value) => n.push(value),
+                Err(_) => stop(number, "not a number"),
+            }
+        }
+        if name == "beat" && n.len() == 5 {
+            let vault = Vault { height: n[0] as u32, left: n[1], burned: n[2] };
+            match rule::beat(vault, n[3] as u32, n[4] as u8) {
+                Beat::Burned(v) => println!("burned {} {} {}", v.height, v.left, v.burned),
+                Beat::Repeated => println!("repeated"),
+                Beat::Skipped => println!("skipped"),
+            }
+        } else if name == "split" && n.len() == 1 {
+            let (reserve, vault) = rule::split(n[0]);
+            println!("split {reserve} {vault}");
+        } else if name == "share" && n.len() == 3 {
+            match rule::share(n[0], n[1], n[2]) {
+                Some(due) => println!("share {due}"),
+                None => println!("refused"),
+            }
+        } else {
+            stop(number, "unknown case");
+        }
+    }
+}
