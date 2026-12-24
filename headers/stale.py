@@ -3,6 +3,7 @@
     python3 headers/stale.py <output.hex> <hash before the first header> <losing hash>
 
 A node keeps a block that lost a race for a short while only, so this works within hours.
+In our runs Zakura nodes sent such blocks and Zebra nodes did not.
 Output, one header per line: 113 ancestors, the losing header, then the winning branch. Three nodes
 have to send the same bytes. chain/ decides whether the headers are valid.
 """
@@ -10,6 +11,7 @@ from pathlib import Path
 import random
 import sys
 
+import follow
 import peer
 
 ANCESTORS = 113  # what the difficulty rule needs
@@ -55,6 +57,6 @@ def collect(addresses, connect, before, losing):
 
 if __name__ == "__main__":
     output, before, losing = sys.argv[1:]
-    lines = collect(peer.find(random.SystemRandom()), peer.connect,
+    lines = collect(follow.addresses(random.SystemRandom()), peer.connect,
                     *(bytes.fromhex(h)[::-1] for h in (before, losing)))
     Path(output).write_text("".join(h.hex() + "\n" for h in lines))
