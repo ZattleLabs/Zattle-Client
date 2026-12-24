@@ -1,0 +1,81 @@
+#![dialect(Rust)]
+
+//! What a Zcash block burns, how fees are divided and what a holder is due.
+//!
+//! A design with test amounts. No token, reserve or Solana program uses these rules yet.
+//! All amounts are whole numbers of the smallest unit, and every division rounds down.
+
+/// A block burns from 1 to 256 of this many parts of the vault.
+pub const PARTS: u64 = 1_000_000;
+/// The largest sum of holdings that `share` takes. Three times this still fits into 64 bits.
+pub const MOST: u64 = u64::MAX / 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Vault {
+    /// The last Zcash block that burned something.
+    pub height: u32,
+    pub left: u64,
+    pub burned: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Beat {
+    Burned(Vault),
+    /// This block or a later one already had its turn.
+    Repeated,
+    /// At least one block in between is missing.
+    Skipped,
+}
+
+/// The burn for a vault and the last byte of a block hash.
+pub fn burn(left: u64, last: u8) -> u64 {
+    let parts = u64::from(last) + 1;
+    // Divided first, so that the product always fits.
+    left / PARTS * parts + left % PARTS * parts / PARTS
+}
+
+/// One heartbeat. Every block counts once, in order.
+pub fn beat(vault: Vault, height: u32, last: u8) -> Beat {
+    if height <= vault.height {
+        return Beat::Repeated;
+    }
+    if height - vault.height > 1 {
+        return Beat::Skipped;
+    }
+    let amount = burn(vault.left, last);
+    Beat::Burned(Vault {
+        height,
+        left: vault.left - amount,
+        burned: vault.burned + amount,
+    })
+}
+
+/// Fees for the reserve and for the vault. Both together are exactly the fees.
+pub fn split(fees: u64) -> (u64, u64) {
+    let reserve = fees / 2;
+    (reserve, fees - reserve)
+}
+
+/// A holder's part of a payout: `pot * held / total`, rounded down.
+pub fn share(pot: u64, held: u64, total: u64) -> Option<u64> {
+    if total == 0 || total > MOST || held > total {
+        return None;
+    }
+    // Long division, bit by bit, because the product can be too large for 64 bits.
+    let mut due = 0;
+    let mut rest = 0;
+    let mut bit = 64;
+    while bit > 0 {
+        bit -= 1;
+        due *= 2;
+        rest *= 2;
+        if (pot >> bit) & 1 == 1 {
+            rest += held;
+        }
+        while rest >= total {
+            rest -= total;
+            due += 1;
+        }
+    }
+    Some(due)
+}
