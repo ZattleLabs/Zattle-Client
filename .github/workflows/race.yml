@@ -1,0 +1,25 @@
+# Collects competing blocks for the reorganization replay. By hand, or when this file changes here.
+name: Competing blocks
+on:
+  workflow_dispatch:
+  push:
+    branches: [m3-reorg]
+    paths: ['headers/race.py', '.github/workflows/race.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      matrix:
+        # The short run asks for blocks that lost a race today. The long one waits for new races.
+        seconds: [600, 10800]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 headers/race.py found.json ${{ matrix.seconds }} 000000000096b0d1bf984437296a7fdf5e60bab65cb2bfffc87febb6e4e07098 0000000000d6167130b47db62a2b65bec896446dc80b4570b5d8d8021077b2d8 0000000001032c813b7828168aef237ae80e758db6987c1dc4bf1432b8f92452 0000000000f1e0558eb87c30e2db5133c77ce3dc0033891dfef265aa727db3f6 00000000003988ddb665b0970a3dcfa30a7563ab810f198d0ab47dc11e4d713d 00000000004b9beb9b53c17404afe1c88b0785b5f60b334fbd0212b265527844 00000000008f00de9ae1aa5aa59adc3f79e03dc45b5ddb21433628331d5336e9
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: found-${{ matrix.seconds }}
+          path: found.json
