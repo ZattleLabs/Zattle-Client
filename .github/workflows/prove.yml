@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [m3-rattle]
-    paths: ['scripts/prove.sh', '.github/workflows/prove.yml', 'heartbeat/BUILD.bazel', 'heartbeat/src/rule.rt', 'heartbeat/proofs/**', 'MODULE.bazel', '.bazelrc', '.bazelversion']
+    paths: ['scripts/prove.sh', '.github/workflows/prove.yml', 'heartbeat/BUILD.bazel', 'heartbeat/src/**', 'heartbeat/proofs/**', 'MODULE.bazel', '.bazelrc', '.bazelversion']
 permissions:
   contents: read
 concurrency: rattle-proofs

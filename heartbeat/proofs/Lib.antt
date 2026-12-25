@@ -4,20 +4,20 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 pub mod Division
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 
-from Rattle.heartbeat.crate.needs use share-mul-due-allowed-goal, share-loop-rest-init-goal
+from Rattle.heartbeat.crate.needs use rule-share-mul-due-allowed-goal, rule-share-loop-rest-init-goal
 from RattleGenerated.Prelude use bit_and, inl, inr, ℕ, ◌<◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌, ◌≡◌, ◌⊎◌, ◌%◌
 from RattleIntegers.Integer use magnitude, modulo
 from std.Path use ap, sym, ◌∙◌
 from Division use doubled, last_bit, next_round, same_shift
 
-pub share-mul-due-allowed {𝓁} : share-mul-due-allowed-goal {𝓁}
-share-mul-due-allowed known large =
+pub rule-share-mul-due-allowed {𝓁} : rule-share-mul-due-allowed-goal {𝓁}
+rule-share-mul-due-allowed known large =
     let half = doubled known.args.pot known.args.held known.args.total known.loop-bit.due known.loop-bit.rest known.loop-bit.bit
         known.loop-bit.invariant.0.0 known.loop-bit.invariant.0.2 known.loop-bit-test.is omega known.if-held-total.is in
     absurd (omega (half, known.ranges.pot, large))
 
-pub share-loop-rest-init {𝓁} : share-loop-rest-init-goal {𝓁}
-share-loop-rest-init known =
+pub rule-share-loop-rest-init {𝓁} : rule-share-loop-rest-init-goal {𝓁}
+rule-share-loop-rest-init known =
     let next = next_round known.args.pot known.args.held known.loop-bit.due known.args.total known.loop-bit.rest known.if-shr-eq1.rest
         known.loop-bit.bit known.bit.result known.loop-bit.invariant.0.0 known.loop-bit.invariant.0.1 known.loop-bit.invariant.0.2
         known.loop-bit-test.is known.bit.is in

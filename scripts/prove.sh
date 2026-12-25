@@ -1,6 +1,7 @@
 #!/bin/bash
-# Proves the clauses in heartbeat/src/rule.rt with the compiler from scripts/compiler.sh, and all of the
-# libraries below them. Then it breaks the rules on purpose and expects each broken one to be refused.
+# Proves the clauses in heartbeat/src/rule.rt, the program around them and all of the libraries below, with
+# the compiler from scripts/compiler.sh. The verified program then answers our recorded cases.
+# Last, this breaks the rules on purpose and expects each broken one to be refused.
 #
 # This says that the source meets its clauses. It trusts AnTT, this build of Rattle's compiler and its front
 # end, as docs/rattle.md explains. It says nothing about the website's build from stock Rust.
@@ -11,11 +12,15 @@ install "$tree/build/stage2/rattle" "$tree/build/rattle"
 sha256sum "$tree/build/rattle" | cut -d' ' -f1
 bazel=${BAZEL:-bazel}
 rule=heartbeat/src/rule.rt
-sha256sum $rule heartbeat/proofs/*.antt
+sha256sum heartbeat/src/*.rt heartbeat/proofs/*.antt
 
 start=$SECONDS
 $bazel build --verbose_failures ${CACHE:+--disk_cache="$CACHE"} //heartbeat
 echo "PROVED //heartbeat with every library below it, in $(((SECONDS - start) / 60)) min"
+sha256sum bazel-bin/heartbeat/heartbeat
+bazel-bin/heartbeat/heartbeat < fixtures/heartbeat.csv > /tmp/verified.out
+diff -u fixtures/heartbeat.expected /tmp/verified.out
+echo "The verified program gave $(wc -l < /tmp/verified.out) answers as expected"
 
 kept=$(mktemp)
 cp $rule "$kept"

@@ -34,7 +34,7 @@ pub enum Beat {
 #[total]
 pub fn burn(left: u64, last: u8) -> u64
     ensures never_more { result ≤ left }
-    ensures exact { result ≡ left * (last + 1) / types.PARTS }
+    ensures exact { result ≡ left * (last + 1) / types.rule-PARTS }
 {
     let parts = u64::from(last) + 1;
     // Divided first, so that the product always fits.
@@ -44,8 +44,8 @@ pub fn burn(left: u64, last: u8) -> u64
 /// One heartbeat. Every block counts once, in order.
 pub fn beat(vault: Vault, height: u32, last: u8) -> Beat
     panics_only_if { 2 ^ 64 ≤ vault.left + vault.burned }
-    ensures burned { (v : types.Vault) → result ≡ types.Burned v → (height ≡ vault.height + 1) × (v.height ≡ height) × (v.left ≡ vault.left - vault.left * (last + 1) / types.PARTS) }
-    ensures nothing_lost { (v : types.Vault) → result ≡ types.Burned v → v.left + v.burned ≡ vault.left + vault.burned }
+    ensures burned { (v : types.rule-Vault) → result ≡ types.Burned v → (height ≡ vault.height + 1) × (v.height ≡ height) × (v.left ≡ vault.left - vault.left * (last + 1) / types.rule-PARTS) }
+    ensures nothing_lost { (v : types.rule-Vault) → result ≡ types.Burned v → v.left + v.burned ≡ vault.left + vault.burned }
     ensures repeated { result ≡ types.Repeated ↔ height ≤ vault.height }
     ensures skipped { result ≡ types.Skipped ↔ vault.height + 1 < height }
 {
@@ -75,7 +75,7 @@ pub fn split(fees: u64) -> (u64, u64)
 /// A holder's part of a payout: `pot * held / total`, rounded down.
 #[total]
 pub fn share(pot: u64, held: u64, total: u64) -> Option<u64>
-    ensures refused { result ≡ None ↔ (total ≡ 0) ⊎ (total > types.MOST) ⊎ (held > total) }
+    ensures refused { result ≡ None ↔ (total ≡ 0) ⊎ (total > types.rule-MOST) ⊎ (held > total) }
     ensures exact { (due : ℕ) → result ≡ Some due → due ≡ pot * held / total }
     ensures never_more { (due : ℕ) → result ≡ Some due → due ≤ pot }
 {

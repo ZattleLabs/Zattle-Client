@@ -1,9 +1,12 @@
-load("@rattle//bazel:rules.bzl", "rattle_library")
+load("@rattle//bazel:rules.bzl", "rattle_binary")
 
-# Building this checks the proofs of the heartbeat rules and of every library below them.
-rattle_library(
+# Building this checks the proofs of the heartbeat rules, of the program around them and of every library
+# below. Only then is there an executable.
+rattle_binary(
     name = "heartbeat",
-    srcs = ["src/rule.rt"],
-    root = "src/rule.rt",
+    srcs = [
+        "src/main.rt",
+        "src/rule.rt",
+    ],
     deps = ["@rattle//library/std"],
 )
