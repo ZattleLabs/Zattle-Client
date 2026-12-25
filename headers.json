@@ -1,18 +1,18 @@
 {
-  "checked": 1798198178,
+  "checked": 1798198238,
   "start": {
     "height": 3707863
   },
   "tip": {
-    "height": 3713794,
-    "hash": "0000000000a222c4e73f0c5798cae1549cee53aaf0f5b150e89045ecb4a8bc4f",
-    "time": 1798198174
+    "height": 3713796,
+    "hash": "000000000101cae6ddc67648903c8422b3966079e8943481243b2b53829795dd",
+    "time": 1798198256
   },
-  "headers": 5931,
-  "added": 180,
+  "headers": 5933,
+  "added": 2,
   "nodes": {
     "wanted": 3,
-    "asked": 30,
+    "asked": 38,
     "answered": 3,
     "agreed": 3,
     "refused": 0
@@ -23,18 +23,18 @@
   },
   "blocks": {
     "first": 3685000,
-    "last": 3713794,
-    "checked": 28795,
-    "covered": 28794,
+    "last": 3713796,
+    "checked": 28797,
+    "covered": 28796,
     "skipped": 0,
-    "transactions": 75644,
-    "bytes": 356035938,
+    "transactions": 75656,
+    "bytes": 356083437,
     "versions": {
-      "5": 24820,
-      "6": 27411,
-      "7": 23413
+      "5": 24823,
+      "6": 27418,
+      "7": 23415
     },
-    "added": 65,
+    "added": 2,
     "behind": 0
   },
   "reorgs": [],
@@ -93,9 +93,20 @@
     1798190416,
     1798193386,
     1798196110,
-    1798198178
+    1798198178,
+    1798198238
   ],
   "recent": [
+    {
+      "height": 3713796,
+      "hash": "000000000101cae6ddc67648903c8422b3966079e8943481243b2b53829795dd",
+      "time": 1798198256
+    },
+    {
+      "height": 3713795,
+      "hash": "0000000001191a39b03a4c6a7979f418cea527e7f479acd9edad60883a6c0f12",
+      "time": 1798198213
+    },
     {
       "height": 3713794,
       "hash": "0000000000a222c4e73f0c5798cae1549cee53aaf0f5b150e89045ecb4a8bc4f",
@@ -185,16 +196,6 @@
       "height": 3713777,
       "hash": "0000000000b1d1226783264742d3d5be68b31b89343e65f870016a50338eb0fe",
       "time": 1798197777
-    },
-    {
-      "height": 3713776,
-      "hash": "0000000000c8fb27549fec5c47a8d5117f4260c7eb5aa9d9a2e5bed67d69db65",
-      "time": 1798197769
-    },
-    {
-      "height": 3713775,
-      "hash": "0000000000f071780b57c6544dee668bb70bdac2edf06af715cfa863c264d180",
-      "time": 1798197766
     }
   ]
 }
