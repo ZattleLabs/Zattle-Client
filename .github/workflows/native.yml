@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [m3-rattle]
-    paths: ['scripts/native.sh', '.github/workflows/native.yml', 'client/src/**', 'client/difficulty/src/**', 'heartbeat/src/**', 'fixtures/**']
+    paths: ['scripts/native.sh', '.github/workflows/native.yml', 'client/src/**', 'client/difficulty/src/**', 'heartbeat/src/**', 'gates/src/**', 'fixtures/**']
 permissions:
   contents: read
 concurrency: rattle-programs

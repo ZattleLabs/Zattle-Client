@@ -27,3 +27,7 @@ build heartbeat heartbeat
 build/zattle/heartbeat/heartbeat < "$here/fixtures/heartbeat.csv" > /tmp/heartbeat.out
 diff -u "$here/fixtures/heartbeat.expected" /tmp/heartbeat.out
 echo "heartbeat: $(wc -l < /tmp/heartbeat.out) answers as expected"
+build gates gates
+build/zattle/gates/gates < "$here/fixtures/gates.csv" > /tmp/gates.out
+diff -u "$here/fixtures/gates.expected" /tmp/gates.out
+echo "gates: $(wc -l < /tmp/gates.out) answers as expected"

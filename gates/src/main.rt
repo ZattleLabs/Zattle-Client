@@ -1,0 +1,170 @@
+#![dialect(Rust)]
+
+//! Reads one case per line, `rule,value,...`, and prints what the rule answers.
+//! The cases and the answers they should get come from scripts/gates-cases.py.
+
+mod block;
+mod bridge;
+mod launch;
+
+use bridge::{Deal, Kind, Offer};
+use launch::{Answer, Terms};
+use std::io::{self, BufRead};
+use std::process::exit;
+
+fn stop(line: usize, reason: &str) -> ! {
+    println!("line {line}: {reason}");
+    exit(1)
+}
+
+fn nibble(c: u8) -> Option<u8> {
+    match c {
+        b'0'..=b'9' => Some(c - b'0'),
+        b'a'..=b'f' => Some(c - b'a' + 10),
+        _ => None,
+    }
+}
+
+/// The bytes that hex digits stand for.
+fn bytes(text: &str) -> Option<Vec<u8>> {
+    let digits = text.as_bytes();
+    if digits.len() % 2 != 0 {
+        return None;
+    }
+    let mut all: Vec<u8> = Vec::new();
+    let mut at = 0;
+    while at < digits.len() {
+        match (nibble(digits[at]), nibble(digits[at + 1])) {
+            (Some(high), Some(low)) => all.push(high * 16 + low),
+            _ => return None,
+        }
+        at += 2;
+    }
+    Some(all)
+}
+
+fn numbers(fields: &[&str]) -> Option<Vec<u64>> {
+    let mut all: Vec<u64> = Vec::new();
+    let mut at = 0;
+    while at < fields.len() {
+        match fields[at].parse::<u64>() {
+            Ok(value) => all.push(value),
+            Err(_) => return None,
+        }
+        at += 1;
+    }
+    Some(all)
+}
+
+/// False if the line is no case that we know.
+fn run(name: &str, fields: &[&str]) -> bool {
+    if name == "meets" && fields.len() == 2 {
+        let (given, bits) = match (bytes(fields[0]), u32::from_str_radix(fields[1], 16)) {
+            (Some(given), Ok(bits)) => (given, bits),
+            _ => return false,
+        };
+        if given.len() != 32 {
+            return false;
+        }
+        let mut hash = [0u8; 32];
+        let mut at = 0;
+        while at < 32 {
+            hash[at] = given[at];
+            at += 1;
+        }
+        println!("{}", if block::meets(&hash, bits) { "enough" } else { "too little" });
+        return true;
+    }
+    if name == "base58" && fields.len() == 1 {
+        match bridge::base58(fields[0].as_bytes()) {
+            Some((all, count)) => {
+                let mut sum = 0u64;
+                let mut at = 0;
+                // Every byte counts, and its place does too.
+                while at < 40 {
+                    sum = (sum * 257 + u64::from(all[at])) % 1_000_000_007;
+                    at += 1;
+                }
+                println!("base58 {count} {sum}");
+            }
+            None => println!("refused"),
+        }
+        return true;
+    }
+    if name == "kind" && fields.len() == 2 {
+        let sum = match bytes(fields[1]) {
+            Some(sum) => sum,
+            None => return false,
+        };
+        if sum.len() != 4 {
+            return false;
+        }
+        let word = match bridge::kind(fields[0].as_bytes(), [sum[0], sum[1], sum[2], sum[3]]) {
+            Kind::Unknown => "unknown",
+            Kind::Transparent => "transparent",
+            Kind::Exchange => "exchange",
+            Kind::Sapling => "sapling",
+            Kind::Unified => "unified",
+            Kind::Solana => "solana",
+            Kind::Bitcoin => "bitcoin",
+            Kind::Ethereum => "ethereum",
+        };
+        println!("{word}");
+        return true;
+    }
+    let n = match numbers(fields) {
+        Some(n) => n,
+        None => return false,
+    };
+    if name == "reward" && n.len() == 2 {
+        match block::reward(n[0] as u32, n[1]) {
+            Some(reward) => println!("reward {reward} {}", block::removed(n[1])),
+            None => println!("refused"),
+        }
+    } else if name == "deal" && n.len() == 6 {
+        let offer = Offer { asked: n[0], amount: n[1], out: n[2], least: n[3], paid: n[4], got: n[5] };
+        let word = match bridge::deal(offer) {
+            Deal::Fair => "fair",
+            Deal::Amount => "amount",
+            Deal::Least => "least",
+            Deal::Cost => "cost",
+        };
+        println!("{word}");
+    } else if name == "launch" && n.len() == 5 {
+        let terms = Terms { burn: n[1], reserve: n[2], maker: n[3], lock: n[4] as u32 };
+        let word = match launch::check(terms) {
+            Answer::Accepted => "accepted",
+            Answer::Sum => "sum",
+            Answer::Burn => "burn",
+            Answer::Maker => "maker",
+            Answer::Lock => "lock",
+        };
+        match launch::divide(n[0], terms) {
+            Some((burn, reserve, maker)) => println!("{word} {burn} {reserve} {maker}"),
+            None => println!("{word}"),
+        }
+    } else if name == "locked" && n.len() == 3 {
+        println!("{}", if launch::locked(n[0] as u32, n[1] as u32, n[2] as u32) { "locked" } else { "free" });
+    } else {
+        return false;
+    }
+    true
+}
+
+fn main() {
+    let mut number = 0;
+    for line in io::stdin().lock().lines() {
+        number += 1;
+        let line = match line {
+            Ok(line) => line,
+            Err(_) => stop(number, "not readable"),
+        };
+        let mut parts: Vec<&str> = Vec::new();
+        for part in line.split(',') {
+            parts.push(part);
+        }
+        if !run(parts[0], &parts[1..]) {
+            stop(number, "unknown case");
+        }
+    }
+}
