@@ -4,6 +4,9 @@
 //!
 //! A design with test amounts. No token, reserve or Solana program uses these rules yet.
 //! All amounts are whole numbers of the smallest unit, and every division rounds down.
+//!
+//! The clauses after a function's signature are proved by the Rattle compiler, see docs/rattle.md.
+//! In them, numbers have no upper limit and `a - b` stops at 0. Stock Rust gets this file without them.
 
 /// A block burns from 1 to 256 of this many parts of the vault.
 pub const PARTS: u64 = 1_000_000;
@@ -28,14 +31,24 @@ pub enum Beat {
 }
 
 /// The burn for a vault and the last byte of a block hash.
-pub fn burn(left: u64, last: u8) -> u64 {
+#[total]
+pub fn burn(left: u64, last: u8) -> u64
+    ensures never_more { result ≤ left }
+    ensures exact { result ≡ left * (last + 1) / types.PARTS }
+{
     let parts = u64::from(last) + 1;
     // Divided first, so that the product always fits.
     left / PARTS * parts + left % PARTS * parts / PARTS
 }
 
 /// One heartbeat. Every block counts once, in order.
-pub fn beat(vault: Vault, height: u32, last: u8) -> Beat {
+pub fn beat(vault: Vault, height: u32, last: u8) -> Beat
+    panics_only_if { 2 ^ 64 ≤ vault.left + vault.burned }
+    ensures burned { (v : types.Vault) → result ≡ types.Burned v → (height ≡ vault.height + 1) × (v.height ≡ height) × (v.left ≡ vault.left - vault.left * (last + 1) / types.PARTS) }
+    ensures nothing_lost { (v : types.Vault) → result ≡ types.Burned v → v.left + v.burned ≡ vault.left + vault.burned }
+    ensures repeated { result ≡ types.Repeated ↔ height ≤ vault.height }
+    ensures skipped { result ≡ types.Skipped ↔ vault.height + 1 < height }
+{
     if height <= vault.height {
         return Beat::Repeated;
     }
@@ -51,13 +64,21 @@ pub fn beat(vault: Vault, height: u32, last: u8) -> Beat {
 }
 
 /// Fees for the reserve and for the vault. Both together are exactly the fees.
-pub fn split(fees: u64) -> (u64, u64) {
+#[total]
+pub fn split(fees: u64) -> (u64, u64)
+    ensures whole { result.0 + result.1 ≡ fees }
+{
     let reserve = fees / 2;
     (reserve, fees - reserve)
 }
 
 /// A holder's part of a payout: `pot * held / total`, rounded down.
-pub fn share(pot: u64, held: u64, total: u64) -> Option<u64> {
+#[total]
+pub fn share(pot: u64, held: u64, total: u64) -> Option<u64>
+    ensures refused { result ≡ None ↔ (total ≡ 0) ⊎ (total > types.MOST) ⊎ (held > total) }
+    ensures exact { (due : ℕ) → result ≡ Some due → due ≡ pot * held / total }
+    ensures never_more { (due : ℕ) → result ≡ Some due → due ≤ pot }
+{
     if total == 0 || total > MOST || held > total {
         return None;
     }

@@ -1,0 +1,39 @@
+name: Rattle proofs
+# Proves the heartbeat rules, with the finished compiler that rattle.yml has kept.
+on:
+  workflow_dispatch:
+  push:
+    branches: [m3-rattle]
+    paths: ['scripts/prove.sh', '.github/workflows/prove.yml', 'heartbeat/BUILD.bazel', 'heartbeat/src/rule.rt', 'heartbeat/proofs/**', 'MODULE.bazel', '.bazelrc', '.bazelversion']
+permissions:
+  contents: read
+concurrency: rattle-proofs
+env:
+  TREE: /home/runner/work/Zattle-Client/rattle
+  CACHE: /home/runner/bazel-cache
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TREE }}
+          key: rattle-stage2-none
+          restore-keys: rattle-stage2-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CACHE }}
+          key: rattle-proofs-none
+          restore-keys: rattle-proofs-
+      - run: |
+          bazel --version
+          df -h / | tail -1; free -g | sed -n 2p
+          timeout --kill-after=60 330m ./scripts/prove.sh
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CACHE }}
+          key: rattle-proofs-${{ github.run_id }}

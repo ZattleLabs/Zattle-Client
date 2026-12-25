@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Building this checks the proofs of the heartbeat rules and of every library below them.
+rattle_library(
+    name = "heartbeat",
+    srcs = ["src/rule.rt"],
+    root = "src/rule.rt",
+    deps = ["@rattle//library/std"],
+)

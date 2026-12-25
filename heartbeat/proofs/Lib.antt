@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Division
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Rattle.heartbeat.crate.needs use share-mul-due-allowed-goal, share-loop-rest-init-goal
+from RattleGenerated.Prelude use bit_and, inl, inr, ℕ, ◌<◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌, ◌≡◌, ◌⊎◌, ◌%◌
+from RattleIntegers.Integer use magnitude, modulo
+from std.Path use ap, sym, ◌∙◌
+from Division use doubled, last_bit, next_round, same_shift
+
+pub share-mul-due-allowed {𝓁} : share-mul-due-allowed-goal {𝓁}
+share-mul-due-allowed known large =
+    let half = doubled known.args.pot known.args.held known.args.total known.loop-bit.due known.loop-bit.rest known.loop-bit.bit
+        known.loop-bit.invariant.0.0 known.loop-bit.invariant.0.2 known.loop-bit-test.is omega known.if-held-total.is in
+    absurd (omega (half, known.ranges.pot, large))
+
+pub share-loop-rest-init {𝓁} : share-loop-rest-init-goal {𝓁}
+share-loop-rest-init known =
+    let next = next_round known.args.pot known.args.held known.loop-bit.due known.args.total known.loop-bit.rest known.if-shr-eq1.rest
+        known.loop-bit.bit known.bit.result known.loop-bit.invariant.0.0 known.loop-bit.invariant.0.1 known.loop-bit.invariant.0.2
+        known.loop-bit-test.is known.bit.is in
+    let shift = same_shift known.bit.result next.0 next.1 in
+    let one : ℕ = bit_and (known.args.pot / 2 ^ magnitude known.bit.result) 1 in
+    let same : bit_and (known.args.pot / 2 ^ modulo known.bit.result (2 ^ 64)) 1 ≡ one =
+        ap (λ k. bit_and (known.args.pot / 2 ^ k) 1) shift in
+    let which : (one ≡ 1) ⊎ (one ≡ 0) = last_bit (known.args.pot / 2 ^ magnitude known.bit.result) in
+    let rest : ℕ = known.loop-bit.rest in
+    let took : (one ≡ 1 × known.if-shr-eq1.rest ≡ rest * 2 + known.args.held) ⊎ (one ≡ 0 × known.if-shr-eq1.rest ≡ rest * 2) =
+        elim known.if-shr-eq1.branch [
+          inl way ↦ inl (sym same ∙ way.if-shr-eq1.is, omega (way.rest-is, way.rest-2.is, known.rest.is))
+        | inr way ↦ elim which [
+            inl set ↦ absurd (way.if-shr-eq1.is (same ∙ set))
+          | inr clear ↦ inr (clear, omega (way.rest-is, known.rest.is)) ] ] in
+    let less : known.if-shr-eq1.rest < 3 * known.args.total =
+        elim took [ inl it ↦ omega (it.1, known.loop-bit.invariant.1, known.if-held-total.is) | inr it ↦ omega (it.1, known.loop-bit.invariant.1) ] in
+    ((next.0, omega next.1, ap (λ d. d * known.args.total + known.if-shr-eq1.rest) known.due.is ∙ next.2 took), next.1, less)

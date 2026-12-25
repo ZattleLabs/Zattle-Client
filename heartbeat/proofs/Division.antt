@@ -1,0 +1,75 @@
+-- Facts about whole numbers that the long division in `share` rests on.
+
+from RattleGenerated.Prelude use bit_and, refl, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use inl, inr, pos, ℤ, ◌-ℤ◌, ◌<ℤ◌, ◌⊎◌
+from RattleIntegers.Integer use magnitude, modulo, negsuc
+from native.Bits use bit_and-two-pow-sub-one
+from native.Nat use
+    div-add-mod', div-div-eq-div-mul, div-eq_of_lt, div-eq_of_lt-le, div-le_self, div-one, le-div_iff_mul-le, mul-div_cancel,
+    pow-suc
+from std.Path use ap, sym, ◌∙◌
+
+-- One bit more of `n`.
+pub next_bit : (n k : ℕ) → n / 2 ^ k ≡ n / 2 ^ suc k * 2 + bit_and (n / 2 ^ k) 1
+next_bit n k =
+    let half : n / 2 ^ suc k ≡ n / 2 ^ k / 2 = ap (λ d. n / d) (pow-suc 2 k) ∙ sym (div-div-eq-div-mul n (2 ^ k) 2) in
+    let last : bit_and (n / 2 ^ k) 1 ≡ n / 2 ^ k % 2 = bit_and-two-pow-sub-one 1 (n / 2 ^ k) in
+    rw (half, last) (sym (div-add-mod' (n / 2 ^ k) 2))
+
+-- With at most `total` held, no more is due than there is.
+pub not_more : (due rest total part held : ℕ) → zero < total → held ≤ total → due * total + rest ≡ part * held → due ≤ part
+not_more due rest total part held some most divided =
+    let fits : part * held ≤ part * total = grind in
+    let whole : due * total ≤ part * total = omega in
+    rw (sym (mul-div_cancel part some)) ((le-div_iff_mul-le some).1 whole)
+
+pub start : (pot held total : ℕ) → pot < 2 ^ 64 → 0 * total + 0 ≡ pot / 2 ^ 64 * held
+start pot held total small = rw (div-eq_of_lt small) omega
+
+pub finish : (due rest total pot held : ℕ) → rest < total → due * total + rest ≡ pot / 2 ^ 0 * held → due ≡ pot * held / total
+finish due rest total pot held less divided =
+    let all : due * total + rest ≡ pot * held = divided ∙ ap (λ p. p * held) (div-one pot) in
+    sym (div-eq_of_lt-le total omega omega)
+
+-- Before its last bit, what is due can be doubled.
+pub doubled : (pot held total due rest : ℕ) (bit : ℤ)
+    → bit ≡ pos (magnitude bit) → due * total + rest ≡ pot / 2 ^ magnitude bit * held → pos 0 <ℤ bit
+    → zero < total → held ≤ total → due * 2 ≤ pot
+doubled pot held total due rest (pos zero) _ divided more some most = absurd (omega more.by_parts)
+doubled pot held total due rest (pos (suc k)) _ divided more some most =
+    let part : due ≤ pot / 2 ^ suc k = not_more due rest total (pot / 2 ^ suc k) held some most divided in
+    omega (part, next_bit pot k, div-le_self pot (2 ^ k))
+doubled pot held total due rest (negsuc k) _ divided more some most = absurd (omega more.by_parts)
+
+-- One round of the division, before what is left is brought below `total`.
+pub round : (pot held due total rest next k : ℕ)
+    → due * total + rest ≡ pot / 2 ^ suc k * held
+    → (bit_and (pot / 2 ^ k) 1 ≡ 1 × next ≡ rest * 2 + held) ⊎ (bit_and (pot / 2 ^ k) 1 ≡ 0 × next ≡ rest * 2)
+    → due * 2 * total + next ≡ pot / 2 ^ k * held
+round pot held due total rest next k divided (inl (one, is)) =
+    rw (next_bit pot k, one) (grind only (divided, is))
+round pot held due total rest next k divided (inr (none, is)) =
+    rw (next_bit pot k, none) (grind only (divided, is))
+
+-- The shift's amount goes from `i32` to `u64`, which keeps it.
+pub same_shift : (bit : ℤ) → bit ≡ pos (magnitude bit) → magnitude bit < 64
+    → modulo bit (2 ^ 64) ≡ magnitude bit
+same_shift (pos k) _ small = grind
+same_shift (negsuc k) wrong small = absurd (grind wrong)
+
+-- The same round, as the loop has it.
+pub next_round : (pot held due total rest next : ℕ) (bit lower : ℤ)
+    → bit ≡ pos (magnitude bit) → magnitude bit ≤ 64 → due * total + rest ≡ pot / 2 ^ magnitude bit * held → pos 0 <ℤ bit
+    → lower ≡ bit -ℤ pos 1
+    → (lower ≡ pos (magnitude lower)) × (magnitude lower < 64)
+        × ((bit_and (pot / 2 ^ magnitude lower) 1 ≡ 1 × next ≡ rest * 2 + held) ⊎ (bit_and (pot / 2 ^ magnitude lower) 1 ≡ 0 × next ≡ rest * 2)
+            → due * 2 * total + next ≡ pot / 2 ^ magnitude lower * held)
+next_round pot held due total rest next (pos zero) lower _ _ _ more _ = absurd (omega more.by_parts)
+next_round pot held due total rest next (pos (suc k)) lower _ small divided more is =
+    let known : lower ≡ pos k = is ∙ grind in
+    rw known (refl, omega, round pot held due total rest next k divided)
+next_round pot held due total rest next (negsuc k) lower _ _ _ more _ = absurd (omega more.by_parts)
+
+pub last_bit : (n : ℕ) → (bit_and n 1 ≡ 1) ⊎ (bit_and n 1 ≡ 0)
+last_bit n = let last : bit_and n 1 ≡ n % 2 = bit_and-two-pow-sub-one 1 n in rw last (grind)

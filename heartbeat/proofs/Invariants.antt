@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.heartbeat.crate.given use share-given
+from RattleGenerated.Prelude use pos, ℕ, ℤ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from RattleIntegers.Integer use magnitude
+
+-- The long division so far: all bits of `pot` from `bit` up are divided, and `rest` is left.
+abbrev pub divided : (pot held total due rest : ℕ) → ℤ → Type 0
+divided pot held total due rest bit =
+    (bit ≡ pos (magnitude bit)) × (magnitude bit ≤ 64) × (due * total + rest ≡ pot / 2 ^ magnitude bit * held)
+
+abbrev pub share {𝓁} : share-given {𝓁, _}
+share = record {
+  loop-bit = λ now. divided now.pot now.held now.total now.due now.rest now.bit × (now.rest < now.total);
+  loop-bit-measure = λ now. magnitude now.bit;
+  loop-rest = λ now. divided now.pot now.held now.total now.due now.rest now.bit × (magnitude now.bit < 64) × (now.rest < 3 * now.total);
+  loop-rest-measure = λ now. now.rest;
+}
