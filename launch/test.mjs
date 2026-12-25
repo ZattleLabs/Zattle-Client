@@ -42,7 +42,7 @@ test('from launch to open pool', { timeout: 300_000 }, async (t) => {
   const sol = async (k) => BigInt(await connection.getBalance(k.publicKey)), supply = async () => BigInt((await connection.getTokenSupply(mint.publicKey)).value.amount)
   const pool = deriveDbcPoolAddress(NATIVE_MINT, mint.publicKey, config.publicKey), vault = getAssociatedTokenAddressSync(mint.publicKey, key.publicKey)
   const buy = async (n) => send(await dbc.pool.swap2({ owner: trader.publicKey, pool, swapBaseForQuote: false, referralTokenAccount: null, swapMode: SwapMode.PartialFill, amountIn: new BN(n * SOL), minimumAmountOut: new BN(0) }), trader)
-  const keeper = new Keeper({ connection, key, config: config.publicKey, reserve: reserve.publicKey, rule, log: () => {} })
+  const keeper = new Keeper({ connection, key, config: config.publicKey, reserve: reserve.publicKey, rule, least: 50_000_000n, quiet: 1, log: () => {} })
   const round = async (blocks) => { const [r, ...more] = await keeper.round(blocks); assert.equal(more.length, 0); assert.equal(r.error, undefined, r.error); return r }
 
   await t.test('the curve is accepted', async () => { await send(await dbc.partner.createConfig2({ ...curve(), config: config.publicKey, feeClaimer: key.publicKey, leftoverReceiver: key.publicKey, quoteMint: NATIVE_MINT, payer: key.publicKey }), key, config) })
@@ -68,17 +68,22 @@ test('from launch to open pool', { timeout: 300_000 }, async (t) => {
     assert.equal(r.burned, want); assert.equal(all - await supply(), want); assert.equal(await keeper.held(vault), held - want)
     assert.equal((await round(chain(90, 150))).burned, undefined)
   })
+  await t.test('a quiet coin settles many blocks at once', async () => {
+    const held = await keeper.held(vault); keeper.quiet = 10
+    assert.equal((await round(chain(90, 155))).burned, undefined)
+    assert.equal((await round(chain(90, 160))).burned, rule.beats(150, held, chain(151, 160)).burned); keeper.quiet = 1
+  })
   await t.test('a memo from someone else changes nothing', async () => {
     const touch = SystemProgram.transfer({ fromPubkey: trader.publicKey, toPubkey: vault, lamports: 1 })
     await send(new Transaction().add(touch, memo('zattle burn blocks=1-9999999 hash=0 owed=5', trader.publicKey)), trader)
-    assert.deepEqual(await keeper.last(vault), { height: 150, owed: 0n })
+    assert.deepEqual(await keeper.last(vault), { height: 160, owed: 0n })
   })
   await t.test('an old list of blocks burns nothing', async () => { assert.equal((await round(chain(90, 120))).burned, undefined) })
   await t.test('the full curve moves to an open pool that nobody can empty', async () => {
     await buy(100)
     const v = (await dbc.state.getPool(pool)).poolState
     assert.ok(v.quoteReserve.gte(new BN(RAISE * SOL)))
-    assert.equal((await round(chain(90, 151))).buy, undefined)
+    assert.equal((await round(chain(90, 161))).buy, undefined)
     const option = (await dbc.state.getPoolConfig(config.publicKey)).migrationFeeOption, damm = DAMM_V2_MIGRATION_FEE_ADDRESS[option]
     const m = await dbc.migration.migrateToDammV2({ payer: trader.publicKey, virtualPool: pool, pool, dammConfig: damm })
     await send(m.transaction, trader, m.firstPositionNftKeypair, m.secondPositionNftKeypair)
@@ -90,17 +95,17 @@ test('from launch to open pool', { timeout: 300_000 }, async (t) => {
     // The first try breaks off between claiming and buying. The next round makes up for it, once.
     const { send: real } = keeper; let count = 0
     keeper.send = function (...a) { if (++count === 3) throw new Error('lost'); return real.apply(this, a) }
-    const before = await keeper.held(vault), [broken] = await keeper.round(chain(90, 152)); keeper.send = real
+    const before = await keeper.held(vault), [broken] = await keeper.round(chain(90, 162)); keeper.send = real
     assert.equal(broken.error, 'lost')
     const { owed } = await keeper.last(vault), kept = await sol(key); assert.ok(owed > 250_000_000n, `${owed}`); assert.ok(await keeper.held(vault) < before)
-    const rest = await round(chain(90, 152)), paid = kept - await sol(key); assert.ok(paid >= owed && paid < owed + 100_000n, `${paid}`)
-    assert.ok(await keeper.held(vault) > before); assert.ok(rest.buy); assert.equal((await round(chain(90, 152))).buy, undefined)
+    const rest = await round(chain(90, 162)), paid = kept - await sol(key); assert.ok(paid >= owed && paid < owed + 100_000n, `${paid}`)
+    assert.ok(await keeper.held(vault) > before); assert.ok(rest.buy); assert.equal((await round(chain(90, 162))).buy, undefined)
     assert.ok((await dbc.state.getPool(pool)).poolState.partnerQuoteFee.isZero())
     const damm = deriveDammV2PoolAddress(DAMM_V2_MIGRATION_FEE_ADDRESS[(await dbc.state.getPoolConfig(config.publicKey)).migrationFeeOption], mint.publicKey, NATIVE_MINT), s = await amm.fetchPoolState(damm)
     await send(await amm.swap({ payer: trader.publicKey, pool: damm, inputTokenMint: NATIVE_MINT, outputTokenMint: mint.publicKey, amountIn: new BN(20 * SOL), minimumAmountOut: new BN(0), tokenAMint: s.tokenAMint, tokenBMint: s.tokenBMint, tokenAVault: s.tokenAVault, tokenBVault: s.tokenBVault, tokenAProgram: (await connection.getAccountInfo(s.tokenAMint)).owner, tokenBProgram: (await connection.getAccountInfo(s.tokenBMint)).owner, referralTokenAccount: null }), trader)
-    const held = await keeper.held(vault), a = await sol(reserve), r = await round(chain(90, 160))
+    const held = await keeper.held(vault), a = await sol(reserve), r = await round(chain(90, 170))
     assert.ok(r.fees >= 150_000_000n && r.fees <= 163_000_000n, `${r.fees}`); assert.equal(await sol(reserve) - a, r.fees * 4n / 10n)
-    assert.equal(r.burned, rule.beats(152, held, chain(153, 160)).burned)
+    assert.equal(r.burned, rule.beats(162, held, chain(163, 170)).burned)
     assert.ok(await keeper.held(vault) > held)
   })
   await t.test('after a long outage only blocks of the list count', async () => {

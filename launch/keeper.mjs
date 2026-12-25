@@ -11,7 +11,9 @@ import { terms } from './rules.mjs'
 export const MEMO = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr')
 export const memo = (text, signer) => new TransactionInstruction({ programId: MEMO, keys: [{ pubkey: signer, isSigner: true, isWritable: false }], data: Buffer.from(text) })
 /** Smaller fees wait, so that they are not spent on transactions. In lamports. */
-export const LEAST = 50_000_000n
+export const LEAST = 5_000_000n
+/** A quiet coin settles its burns together, about every six hours. Each block still counts, in order. */
+export const QUIET = 864
 const SLIPPAGE = 300, DECIMALS = 6, big = (n) => BigInt(n.toString()), bn = (n) => new BN(n.toString())
 const own = (ix) => !ix.programId.equals(ComputeBudgetProgram.programId)
 
@@ -41,8 +43,8 @@ export async function land(connection, tx, ...signers) {
 
 export class Keeper {
   /** `reserve` is the wallet that holds the reserve share. `known` remembers terms between rounds. */
-  constructor({ connection, key, config, reserve, rule, known = {}, least = LEAST, log = console.log }) {
-    Object.assign(this, { connection, key, config, reserve, rule, known, least, log })
+  constructor({ connection, key, config, reserve, rule, known = {}, least = LEAST, quiet = QUIET, log = console.log }) {
+    Object.assign(this, { connection, key, config, reserve, rule, known, least, quiet, log })
     this.dbc = new DynamicBondingCurveClient(connection, 'confirmed')
     this.amm = new CpAmm(connection)
   }
@@ -69,7 +71,10 @@ export class Keeper {
     const tip = Math.max(blocks.at(-1)[0], last ?? 0), left = last === null ? 0n : await this.held(vault)
     // After an outage longer than our list, the blocks before it lose their turn. The note says which ones count.
     if (last !== null && last < first - 1) last = first - 1
-    if (left > 0n && last < tip) {
+    // Whatever is bought next must not burn for blocks before it, so a purchase settles them first.
+    const early = await this.early(pool, account), open = state.isMigrated ? await this.open(mint) : null
+    const buys = owed > 0n || (early.fees >= this.least && (open ?? early).trades) || open?.fees >= this.least
+    if (left > 0n && last < tip && (buys || tip - last >= this.quiet)) {
       const after = this.rule.beats(last, left, blocks)
       if (after.burned > 0n) {
         result.burned = after.burned
@@ -80,7 +85,6 @@ export class Keeper {
       }
     }
     // Then the fees.
-    const early = await this.early(pool, account), open = state.isMigrated ? await this.open(mint) : null
     if (!open) await this.spend(early, early, state, vault, tip, result)
     else {
       // Fees that were left on the curve buy coins in the open pool. Both do not fit into one transaction,

@@ -1,5 +1,5 @@
 # Launch
-How a coin starts on Solana with the heartbeat of Zcash. **Launches are not open.** The code exists and is tested on a local copy of Solana mainnet. No curve has been created, no wallet holds funds, and nobody outside has audited it.
+How a coin starts on Solana with the heartbeat of Zcash. **Launches are not open.** The curve exists on Solana mainnet since 25 December 2026, at `H8afEpsnjRruzWaHEqqGqES3nAfGHXtKgkdGZ2HTa6VQ`, and the keeper runs. We test it with coins of our own first. Nobody outside has audited it.
 
 ## What a visitor does
 1. Names the coin and chooses its terms: how much of the trading fees feeds the burn, how much goes to the reserve, how much to them
@@ -17,11 +17,13 @@ Coins launch on the Dynamic Bonding Curve of Meteora, a program that others wrot
 - At 85 SOL trading moves to an open pool. Its liquidity is locked forever
 
 ## What the keeper does
-Everything else is done by a program that we run, launch/keeper.mjs, with a wallet of its own. **No Solana program enforces this part, so holders have to trust us with it.** After each round of the header follower it goes through all coins:
+Everything else is done by a program that we run, launch/keeper.mjs, with a wallet of its own. **No Solana program enforces this part, so holders have to trust us with it.** Its address is `8v4KHaHBj7KdFFenJorXGc2f9FYzivRpSAZDjgDNqTpt`. After each round of the header follower it goes through all coins:
 
 1. It lets every final Zcash block since the last round have its turn. The last byte of the block hash decides how much of the vault burns, by `beat` in heartbeat/src/rule.rt
 2. It collects the trading fees and divides them by the coin's terms, with `divide` in gates/src/launch.rt
 3. It pays the reserve and the creator, and buys coins back with the rest. They wait in the vault for the next burns
+
+Fees below 0.005 SOL wait. While nothing is bought, burns are settled together about every six hours, still block by block and in order.
 
 Step 2 and 3 are one transaction, so they happen together or not at all. The only exception is the last money of a finished curve, where the keeper leaves a note of what it still owes and makes up for it in the next round.
 
@@ -38,6 +40,9 @@ Each transaction of the keeper carries a memo with its numbers, for example `zat
 - Buying back can be front-run. The keeper accepts at most 3 percent less than quoted
 - The reserve holds SOL in a separate wallet. Buying ZEC and paying holders is not built, and it needs legal review first
 - Name and image of a coin are files on our server, not on Solana
+
+## What the keeper costs
+We pay its transactions, about 0.00002 SOL each, and once per coin about 0.002 SOL for the account that holds the vault. If the wallet runs empty, burns and payments wait until it is filled again.
 
 ## How launches would open
 1. A new wallet for the keeper, used for nothing else, with about 0.1 SOL. A second address for the reserve
