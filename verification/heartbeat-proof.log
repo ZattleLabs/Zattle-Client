@@ -1,0 +1,27 @@
+GitHub Actions run 51763371650, commit 68978d6, 2026-12-25
+https://github.com/ZattleLabs/Zattle-Client/actions/runs/51763371650
+The libraries below were proved in run 51761660326, which took 46 minutes, and came from its cache here.
+
+scripts/prove.sh
+3afba12bb911d5190573d1c0f68495464d0339aaf7f8f4f2093ca90cd20c286c
+77b911f6a3dc9cbf103ea60e55f1424322bb175e2b2f23010c4217244ec14681  heartbeat/src/main.rt
+d58b2254f0d94df8b318b0002fd2bfef9b89c254796265ac3c2d94196b898380  heartbeat/src/rule.rt
+8f32fe7d2ab0383afe63cd0a8e5cf7226f0d71ab0c282c5848f1209bd589baf3  heartbeat/proofs/Division.antt
+7bf0bc96ed4bfd4409cc9c219e7d726bb757eedfc6a7be09f727b15ff95f8050  heartbeat/proofs/Invariants.antt
+8f904c44073f1c4abc4de243e1ee7c006b7800856ecc98c00edda32b4dd7a794  heartbeat/proofs/Lib.antt
+[56 / 59] [Prepa] Checking the verdict of //heartbeat:heartbeat
+[56 / 59] Checking the verdict of //heartbeat:heartbeat; 1s disk-cache, processwrapper-sandbox
+[56 / 59] Checking the verdict of //heartbeat:heartbeat; 10s disk-cache, processwrapper-sandbox
+PROVED //heartbeat with every library below it, in 1 min
+8492c9c6541c3362e06b801a3095516705ba00d56f41f923c603cac6affbbf66  bazel-bin/heartbeat/heartbeat
+The verified program gave 5797 answers as expected
+refused: burn takes one part too many
+refused: burn multiplies before it divides
+refused: beat counts a burn twice
+refused: beat leaves the vault full
+refused: beat accepts a gap
+refused: split loses a unit
+refused: share starts one bit too low
+refused: share stops one step early
+refused: share pays one unit more
+All 9 broken rules were refused

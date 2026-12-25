@@ -24,7 +24,7 @@ The [M0 experiment](https://github.com/ZattleLabs/Zattle-Client/blob/main/client
 | Heartbeat burn rules, a concept | [Six checks passed under Rust](verification/heartbeat.log) |
 | Rules for blocks, addresses, offers and launch terms | [Eight checks passed under Rust](verification/gates.log) |
 | Native compiler | [Memory preflight stopped the build](https://github.com/ZattleLabs/Zattle-Client/blob/main/verification/bootstrap.log) |
-| Formal verification | No client properties proved |
+| Formal verification | Four heartbeat rules proved in Rattle. No client properties proved |
 
 [Reproduce the experiment](https://github.com/ZattleLabs/Zattle-Client#reproduce-the-portable-experiment) · [Explore public blocks](https://zattle.vercel.app/network)
 
