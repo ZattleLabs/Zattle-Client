@@ -50,6 +50,16 @@ jobs:
         run: |
           mkdir -p ~/journal
           python3 headers/follow.py ~/zattle-chain ~/zattle-blocks ~/journal/headers "$RUNNER_TEMP/headers.json" "$RUNNER_TEMP/blocks.json"
+      # The keeper below burns by these blocks. It is a job of its own, so that nothing here can see its key.
+      - name: Hand the newest blocks over
+        if: vars.LAUNCH_CONFIG != '' && github.ref == 'refs/heads/main'
+        run: ~/zattle-chain tail ~/journal/headers 20000 > "$RUNNER_TEMP/tail.txt"
+      - uses: actions/upload-artifact@v4
+        if: vars.LAUNCH_CONFIG != '' && github.ref == 'refs/heads/main'
+        with:
+          name: tail
+          path: ${{ runner.temp }}/tail.txt
+          retention-days: 7
       - name: Publish the summary
         if: github.ref == 'refs/heads/main'
         run: |
@@ -64,3 +74,38 @@ jobs:
           git add -f headers.json blocks.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record checked mainnet headers and blocks'
           git push origin HEAD:refs/heads/chain-data
+
+  # Does nothing until launches are open, see docs/launch.md.
+  burn:
+    needs: follow
+    if: vars.LAUNCH_CONFIG != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: launch
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --omit=dev
+        working-directory: launch
+      - run: rustup toolchain install 1.89.0 --profile minimal && sh launch/build.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: tail
+          path: ${{ runner.temp }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/terms.json
+          key: terms-${{ github.run_id }}
+          restore-keys: terms-
+      - name: Burn, collect, divide, buy back
+        run: node launch/run.mjs "$RUNNER_TEMP/tail.txt" ~/terms.json
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+          SOLANA_RPC: ${{ secrets.SOLANA_RPC }}
+          LAUNCH_NETWORK: ${{ vars.LAUNCH_NETWORK }}
+          LAUNCH_CONFIG: ${{ vars.LAUNCH_CONFIG }}
+          LAUNCH_RESERVE: ${{ vars.LAUNCH_RESERVE }}

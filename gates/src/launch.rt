@@ -1,7 +1,7 @@
 #![dialect(Rust)]
 
 //! The terms that a coin has to keep to launch with the heartbeat of Zcash.
-//! A design with test amounts. No program uses these rules yet.
+//! The keeper in launch/ divides fees with them. Launches are not open, see docs/launch.md.
 
 /// Shares are in hundredths of a percent.
 pub const WHOLE: u64 = 10_000;

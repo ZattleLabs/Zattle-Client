@@ -1,0 +1,45 @@
+name: Launch keeper
+# Tests the keeper on a local copy of Solana mainnet. Started by hand with "open", it creates the curve.
+on:
+  push:
+    paths: ['launch/**', 'heartbeat/src/**', 'gates/src/**', '.github/workflows/launch.yml']
+  workflow_dispatch:
+    inputs:
+      open:
+        description: 'Create the curve with real SOL. Type OPEN to confirm.'
+        default: ''
+permissions:
+  contents: read
+concurrency: zattle-launch-${{ github.ref }}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: launch
+      - run: rustup toolchain install 1.89.0 --profile minimal && sh launch/build.sh
+      - run: npm test
+        working-directory: launch
+  open:
+    needs: test
+    if: inputs.open == 'OPEN' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: launch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --omit=dev
+        working-directory: launch
+      - run: node launch/open.mjs
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+          SOLANA_RPC: ${{ secrets.SOLANA_RPC }}
+          LAUNCH_NETWORK: ${{ vars.LAUNCH_NETWORK }}

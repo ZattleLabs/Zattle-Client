@@ -9,3 +9,5 @@ blocks/target/
 client/difficulty/host/target/
 heartbeat/host/target/
 gates/host/target/
+launch/node_modules/
+launch/rules/
