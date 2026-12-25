@@ -22,8 +22,9 @@ scripts/compiler.sh built the Rattle compiler from upstream's pinned source on a
 - The difficulty and time rules accept the same 2,030 recorded blocks as the test with stock Rust
 - The height example prints the output that we expect
 - The heartbeat rules give the expected answer in all 5,797 cases of fixtures/heartbeat.csv. scripts/heartbeat-cases.py works out these answers in Python and shares no code with the rules
+- The rules for blocks, addresses, offers and launch terms in gates/ give the expected answer in all 15,626 cases of fixtures/gates.csv, 200 recorded mainnet blocks among them. scripts/gates-cases.py works out these answers in the same way
 
-.github/workflows/native.yml repeats this with the finished compiler in a few minutes. The runs and the hashes of the files are in verification/rattle-native.log. The rules in gates/ have not been through this compiler. Upstream's later stages, in which the compiler reproduces itself, were left out.
+.github/workflows/native.yml repeats this with the finished compiler in a few minutes. The runs and the hashes of the files are in verification/rattle-native.log. Upstream's later stages, in which the compiler reproduces itself, were left out.
 
 ## What is open
 **Nothing is proved.** The compiler ran with --unproved: it accepts and translates the code, but shows no property of it. Memory safety comes from a full Rattle build, and a statement like "no block with the wrong difficulty passes" needs a written contract.

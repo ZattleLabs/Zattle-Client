@@ -17,7 +17,11 @@ Offers come from the 1Click API of NEAR Intents. The addresses that visitors typ
 gates/src/launch.rt holds the terms for coins that would launch with the heartbeat of Zcash: at least 20 percent of the fees are burned, the maker gets at most 20 percent, and the maker's tokens stay locked for at least 103,680 Zcash blocks, about 30 days. Fees are divided without losing a unit. See docs/heartbeat.md for the burn and its open questions.
 
 ## What was checked
-scripts/gates.sh tests the sources with stock Rust 1.89 against recorded blocks, known addresses and exact arithmetic. The output is in verification/gates.log. **Nothing is proved**, and the Rattle compiler has not translated these rules.
+scripts/gates.sh tests the sources with stock Rust 1.89 against recorded blocks, known addresses and exact arithmetic. The output is in verification/gates.log.
+
+The Rattle compiler has translated the same sources as well. The program gave the expected answer in all 15,626 cases, which scripts/gates-cases.py works out separately. See docs/rattle.md. The website still runs the version from stock Rust, because that one is WebAssembly.
+
+**Nothing is proved.** Tests and a compiler that accepts the code are no proof.
 
 ## What is open
 - Swaps with real money need an independent review and a legal one
