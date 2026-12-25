@@ -2,7 +2,7 @@
 
 //! What a Zcash block burns, how fees are divided and what a holder is due.
 //!
-//! A design with test amounts. No token, reserve or Solana program uses these rules yet.
+//! The keeper in launch/ burns launched coins with `beat`. The $ZATTLE token itself is still a concept.
 //! All amounts are whole numbers of the smallest unit, and every division rounds down.
 //!
 //! The clauses after a function's signature are proved by the Rattle compiler, see docs/rattle.md.

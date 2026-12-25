@@ -75,7 +75,7 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record checked mainnet headers and blocks'
           git push origin HEAD:refs/heads/chain-data
 
-  # Does nothing until launches are open, see docs/launch.md.
+  # Does nothing without LAUNCH_CONFIG, see docs/launch.md.
   burn:
     needs: follow
     if: vars.LAUNCH_CONFIG != '' && github.ref == 'refs/heads/main'

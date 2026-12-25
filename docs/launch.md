@@ -1,5 +1,5 @@
 # Launch
-How a coin starts on Solana with the heartbeat of Zcash. **Launches are not open.** The curve exists on Solana mainnet since 25 December 2026, at `H8afEpsnjRruzWaHEqqGqES3nAfGHXtKgkdGZ2HTa6VQ`, and the keeper runs. We test it with coins of our own first. Nobody outside has audited it.
+How a coin starts on Solana with the heartbeat of Zcash. **Launches are open since 25 December 2026, and this is an experiment.** The curve exists on Solana mainnet since 25 December 2026, at `H8afEpsnjRruzWaHEqqGqES3nAfGHXtKgkdGZ2HTa6VQ`, and the keeper runs. Before that we tested everything on a local copy of mainnet. Nobody outside has audited it, so do not put in more than you can lose.
 
 ## What a visitor does
 1. Names the coin and chooses its terms: how much of the trading fees feeds the burn, how much goes to the reserve, how much to them
@@ -44,9 +44,9 @@ Each transaction of the keeper carries a memo with its numbers, for example `zat
 ## What the keeper costs
 We pay its transactions, about 0.00002 SOL each, and once per coin about 0.002 SOL for the account that holds the vault. If the wallet runs empty, burns and payments wait until it is filled again.
 
-## How launches would open
+## How launches were opened
 1. A new wallet for the keeper, used for nothing else, with about 0.1 SOL. A second address for the reserve
 2. In the repository settings an environment `launch` that only `main` may use, with the secrets `KEEPER_KEY` and `SOLANA_RPC`. Nobody sends a key by chat or mail
 3. The variables `LAUNCH_NETWORK=mainnet` and `LAUNCH_RESERVE`
 4. The workflow "Launch keeper", started by hand with OPEN. It creates the curve and prints its address
-5. The variable `LAUNCH_CONFIG` with that address, here and for the website. Removing it closes launches again
+5. The variable `LAUNCH_CONFIG` with that address, here and for the website. Removing it from the website closes launches again, while the keeper goes on for the coins that exist

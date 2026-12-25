@@ -1,5 +1,5 @@
 # Checks before money moves
-Three sets of rules in Rattle, each behind one page of the website. They look at real Zcash blocks and real offers. **Nothing here moves money.** The bridge shows prices without accepting deposits, and launches are not open.
+Three sets of rules in Rattle, each behind one page of the website. They look at real Zcash blocks and real offers. The rules themselves move no money. The bridge shows prices without accepting deposits. Launches are open, and docs/launch.md says who moves what.
 
 ## Check a block
 gates/src/block.rt decides whether a block hash shows enough work, and what its miner may take. Together with client/difficulty/src/rule.rt it answers four questions about any recent block: work, difficulty, time and reward.
